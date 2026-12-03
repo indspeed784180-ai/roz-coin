@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Roz Coin Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; min-width: 0; }
+  .stat .k { color: var(--muted); font-size: 12px; }
+  .stat .v { font: 800 24px/1.2 var(--font-display); overflow-wrap: anywhere; }
+  .tabs { display: flex; gap: 8px; }
+  .tabs .btn { flex: 1; }
+  .tabs .btn[aria-selected="false"] { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chips .btn { padding: 8px 14px; font-size: 14px; }
+  .chips .btn[aria-pressed="false"] { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); }
+  .cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .card-top > div { min-width: 0; }
+  .card .name { font-weight: 700; font-size: 16px; overflow-wrap: anywhere; }
+  .card .coins { font: 800 20px/1.2 var(--font-display); text-align: right; }
+  .card .coins small { display: block; font: 400 12px/1.2 var(--font-body); color: var(--muted); }
+  .edit-row { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+  .edit-row .grow { flex: 1; min-width: 120px; }
+  .edit-row label { font-size: 13px; margin-bottom: 4px; }
+  .edit-row .btn { width: auto; margin: 0; }
+  .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .actions .btn { width: auto; margin: 0; padding: 11px 16px; font-size: 15px; }
+  .actions .ask { flex-basis: 100%; font-weight: 600; }
+  .msg { color: var(--ok); font-weight: 500; min-height: 1.2em; font-size: 14px; }
+  .empty { text-align: center; color: var(--muted); padding: 24px 0; }
+  .banner { background: var(--warn-bg); color: var(--warn); border-radius: 10px; padding: 10px 14px; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<main class="wrap wide">
+
+  <section id="screen-setup" class="wrap" hidden>
+    <div class="panel">
+      <p style="font-weight:600">Firebase abhi juda nahi hai.</p>
+      <p class="fine" style="margin-top:8px">firebase-config.js mein apni Firebase keys paste karein. Poore steps SETUP.md mein likhe hain.</p>
+    </div>
+  </section>
+
+  <section id="screen-login" class="wrap" hidden>
+    <div class="brand">
+      <span class="coin" aria-hidden="true">₹</span>
+      <h1 class="display">Roz Coin Admin</h1>
+    </div>
+    <form id="login-form" class="panel" novalidate>
+      <div class="field">
+        <label for="email">Admin email</label>
+        <input id="email" type="email" autocomplete="username" placeholder="admin@example.com">
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password">
+      </div>
+      <p id="login-err" class="err" role="alert"></p>
+      <button id="login-btn" type="submit" class="btn">Login</button>
+    </form>
+  </section>
+
+  <section id="screen-panel" class="wrap wide" hidden>
+    <div class="top">
+      <h2 class="display">Admin panel</h2>
+      <button id="logout" type="button" class="btn ghost sm">Logout</button>
+    </div>
+    <p id="panel-err" class="banner" role="alert" hidden></p>
+
+    <div class="stats">
+      <div class="stat"><div class="k">Users</div><div id="st-users" class="v num">0</div></div>
+      <div class="stat"><div class="k">Pending requests</div><div id="st-pending" class="v num">0</div></div>
+      <div class="stat"><div class="k">Pending amount</div><div id="st-pending-rs" class="v num">₹0</div></div>
+      <div class="stat"><div class="k">Users ke total coin</div><div id="st-coins" class="v num">0</div></div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button id="tab-w" type="button" class="btn" role="tab" aria-selected="true">Withdrawal requests</button>
+      <button id="tab-u" type="button" class="btn" role="tab" aria-selected="false">Users</button>
+    </div>
+
+    <div id="pane-w" class="wrap wide">
+      <div class="chips" id="w-filters">
+        <button type="button" class="btn" data-f="pending" aria-pressed="true">Pending</button>
+        <button type="button" class="btn" data-f="done" aria-pressed="false">Done</button>
+        <button type="button" class="btn" data-f="cancelled" aria-pressed="false">Cancel</button>
+        <button type="button" class="btn" data-f="all" aria-pressed="false">Sab</button>
+      </div>
+      <ul id="w-list" class="cards"></ul>
+      <p id="w-empty" class="empty" hidden>Is filter mein koi request nahi hai.</p>
+    </div>
+
+    <div id="pane-u" class="wrap wide" hidden>
+      <div>
+        <label for="u-search">User dhoondhein</label>
+        <input id="u-search" type="search" placeholder="Naam ya phone number">
+      </div>
+      <ul id="u-list" class="cards"></ul>
+      <p id="u-empty" class="empty" hidden>Koi user nahi mila.</p>
+    </div>
+  </section>
+
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {
+  getFirestore, collection, doc, onSnapshot, updateDoc, runTransaction, increment, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { firebaseConfig, COIN_TO_RS } from "./firebase-config.js";
+
+const $ = (id) => document.getElementById(id);
+const SCREENS = ['setup', 'login', 'panel'];
+function showScreen(name) { SCREENS.forEach((s) => { $('screen-' + s).hidden = s !== name; }); }
+function fmt(n) { return Number(n || 0).toLocaleString('en-IN'); }
+function ms(t) { return t && t.toMillis ? t.toMillis() : 0; }
+function when(t) {
+  return t && t.toMillis
+    ? new Date(t.toMillis()).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })
+    : '';
+}
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) { e.className = cls; }
+  if (text !== undefined) { e.textContent = text; }
+  return e;
+}
+
+if (String(firebaseConfig.apiKey).startsWith('PASTE')) {
+  showScreen('setup');
+} else {
+  start();
+}
+
+function start() {
+  // Alag naam ka app: isse admin login user app ke login se alag rehta hai.
+  const app = initializeApp(firebaseConfig, 'admin');
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  const users = new Map();
+  const wds = new Map();
+  const userCards = new Map();
+  const wCards = new Map();
+  let unsubs = [];
+  let filter = 'pending';
+
+  /* ---------- login ---------- */
+  $('login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = $('email').value.trim();
+    const pass = $('password').value;
+    const err = $('login-err');
+    if (!email || !pass) { err.textContent = 'Email aur password dono likhein.'; return; }
+    err.textContent = '';
+    $('login-btn').disabled = true;
+    try {
+      await signInWithEmailAndPassword(auth, email, pass);
+    } catch (ex) {
+      console.error(ex);
+      err.textContent = 'Email ya password galat hai.';
+    } finally {
+      $('login-btn').disabled = false;
+    }
+  });
+  $('logout').addEventListener('click', () => signOut(auth));
+
+  onAuthStateChanged(auth, (u) => {
+    unsubs.forEach((f) => f());
+    unsubs = [];
+    if (!u) { showScreen('login'); return; }
+    showScreen('panel');
+    $('panel-err').hidden = true;
+    const onErr = (err) => {
+      console.error(err);
+      const b = $('panel-err');
+      b.hidden = false;
+      b.textContent = err && err.code === 'permission-denied'
+        ? 'Is account ko admin access nahi hai. firestore.rules mein ADMIN_EMAIL_YAHAN apni admin email se badla hai ya nahi, check karein.'
+        : 'Data load nahi ho paya. Internet check karein.';
+    };
+    unsubs.push(onSnapshot(collection(db, 'users'), syncUsers, onErr));
+    unsubs.push(onSnapshot(collection(db, 'withdrawals'), syncWithdrawals, onErr));
+  });
+
+  /* ---------- stats ---------- */
+  function renderStats() {
+    let coins = 0;
+    users.forEach((u) => { coins += Number(u.coins) || 0; });
+    let pending = 0;
+    let pendingCoins = 0;
+    wds.forEach((w) => { if (w.status === 'pending') { pending += 1; pendingCoins += Number(w.coins) || 0; } });
+    $('st-users').textContent = fmt(users.size);
+    $('st-pending').textContent = fmt(pending);
+    $('st-pending-rs').textContent = '₹' + (pendingCoins * COIN_TO_RS).toFixed(2);
+    $('st-coins').textContent = fmt(coins);
+  }
+
+  /* ---------- tabs ---------- */
+  function setTab(which) {
+    const w = which === 'w';
+    $('tab-w').setAttribute('aria-selected', w ? 'true' : 'false');
+    $('tab-u').setAttribute('aria-selected', w ? 'false' : 'true');
+    $('pane-w').hidden = !w;
+    $('pane-u').hidden = w;
+  }
+  $('tab-w').addEventListener('click', () => setTab('w'));
+  $('tab-u').addEventListener('click', () => setTab('u'));
+  $('w-filters').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-f]');
+    if (!b) { return; }
+    filter = b.dataset.f;
+    $('w-filters').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+    applyWFilter();
+  });
+  $('u-search').addEventListener('input', applyUserSearch);
+
+  /* ---------- users ---------- */
+  function makeUserCard(id) {
+    const li = el('li', 'card');
+    const top = el('div', 'card-top');
+    const left = el('div');
+    left.append(el('div', 'name'), el('div', 'fine phone'));
+    const right = el('div', 'coins num');
+    right.append(el('span', 'c-val'), el('small', 'c-rs'));
+    top.append(left, right);
+
+    const row = el('div', 'edit-row');
+    const grow = el('div', 'grow');
+    const label = el('label', '', 'Coin badlo');
+    label.htmlFor = 'coin-' + id;
+    const input = el('input');
+    input.id = 'coin-' + id;
+    input.type = 'number';
+    input.min = '0';
+    input.step = '1';
+    input.inputMode = 'numeric';
+    grow.append(label, input);
+    const save = el('button', 'btn sm', 'Save');
+    save.type = 'button';
+    row.append(grow, save);
+    const msg = el('p', 'msg');
+    msg.setAttribute('role', 'status');
+    li.append(top, row, msg);
+
+    save.addEventListener('click', async () => {
+      const n = Number(input.value);
+      if (input.value === '' || !Number.isInteger(n) || n < 0 || n > 100000000) {
+        msg.style.color = 'var(--warn)';
+        msg.textContent = '0 ya usse bada poora number likhein.';
+        return;
+      }
+      save.disabled = true;
+      msg.style.color = 'var(--ok)';
+      msg.textContent = 'Save ho raha hai...';
+      try {
+        await updateDoc(doc(db, 'users', id), { coins: n });
+        msg.textContent = 'Coin ' + fmt(n) + ' kar diye.';
+      } catch (ex) {
+        console.error(ex);
+        msg.style.color = 'var(--warn)';
+        msg.textContent = 'Save nahi hua. Dobara koshish karein.';
+      } finally {
+        save.disabled = false;
+      }
+    });
+    return li;
+  }
+
+  function fillUserCard(card, u) {
+    card.querySelector('.name').textContent = u.name || '(naam nahi)';
+    card.querySelector('.phone').textContent = u.phone + (u.createdAt ? ' · ' + when(u.createdAt) : '');
+    card.querySelector('.c-val').textContent = fmt(u.coins) + ' coin';
+    card.querySelector('.c-rs').textContent = '≈ ₹' + ((u.coins || 0) * COIN_TO_RS).toFixed(2);
+    const input = card.querySelector('input');
+    if (document.activeElement !== input) { input.value = u.coins; }
+    card.dataset.search = ((u.name || '') + ' ' + (u.phone || '')).toLowerCase();
+  }
+
+  function syncUsers(snap) {
+    const list = $('u-list');
+    const docs = snap.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => ms(b.createdAt) - ms(a.createdAt));
+    users.clear();
+    docs.forEach((u) => users.set(u.id, u));
+    const seen = new Set();
+    docs.forEach((u, idx) => {
+      let card = userCards.get(u.id);
+      if (!card) { card = makeUserCard(u.id); userCards.set(u.id, card); }
+      fillUserCard(card, u);
+      if (list.children[idx] !== card) { list.insertBefore(card, list.children[idx] || null); }
+      seen.add(u.id);
+    });
+    userCards.forEach((card, id) => { if (!seen.has(id)) { card.remove(); userCards.delete(id); } });
+    applyUserSearch();
+    renderStats();
+  }
+
+  function applyUserSearch() {
+    const q = $('u-search').value.trim().toLowerCase();
+    let shown = 0;
+    userCards.forEach((card) => {
+      const ok = !q || card.dataset.search.indexOf(q) !== -1;
+      card.hidden = !ok;
+      if (ok) { shown += 1; }
+    });
+    $('u-empty').hidden = shown > 0;
+  }
+
+  /* ---------- withdrawals ---------- */
+  const STATUS_TEXT = { pending: 'Pending', done: 'Done', cancelled: 'Cancel' };
+
+  function makeWCard() {
+    const li = el('li', 'card');
+    const top = el('div', 'card-top');
+    const left = el('div');
+    left.append(el('div', 'name'), el('div', 'fine phone'), el('div', 'fine when'));
+    const right = el('div', 'coins num');
+    right.append(el('span', 'c-val'), el('small', 'c-rs'), el('span', 'chip'));
+    top.append(left, right);
+    const actions = el('div', 'actions');
+    const msg = el('p', 'msg');
+    msg.setAttribute('role', 'status');
+    li.append(top, actions, msg);
+    return li;
+  }
+
+  function fillWCard(card, id, w) {
+    card.querySelector('.name').textContent = w.name || '(naam nahi)';
+    card.querySelector('.phone').textContent = w.phone || '';
+    card.querySelector('.when').textContent = when(w.createdAt);
+    card.querySelector('.c-val').textContent = fmt(w.coins) + ' coin';
+    card.querySelector('.c-rs').textContent = '₹' + ((w.coins || 0) * COIN_TO_RS).toFixed(2);
+    const chip = card.querySelector('.chip');
+    chip.className = 'chip ' + w.status;
+    chip.textContent = STATUS_TEXT[w.status] || w.status;
+    card.dataset.status = w.status;
+    if (card.dataset.built !== w.status) {
+      card.dataset.built = w.status;
+      buildActions(card, id);
+    }
+  }
+
+  function btn(text, cls) {
+    const b = el('button', cls, text);
+    b.type = 'button';
+    return b;
+  }
+
+  function buildActions(card, id) {
+    const box = card.querySelector('.actions');
+    box.textContent = '';
+    const w = wds.get(id);
+    if (!w || w.status !== 'pending') { return; }
+    const done = btn('Done mark karo', 'btn');
+    const cancel = btn('Cancel karo', 'btn ghost');
+    done.addEventListener('click', () => askConfirm(card, id, 'done'));
+    cancel.addEventListener('click', () => askConfirm(card, id, 'cancelled'));
+    box.append(done, cancel);
+  }
+
+  function askConfirm(card, id, kind) {
+    const box = card.querySelector('.actions');
+    box.textContent = '';
+    const q = el('p', 'ask', kind === 'done'
+      ? 'Payment bhej diya? Done mark karein.'
+      : 'Request cancel karein? Coin user ko wapas mil jayenge.');
+    const yes = btn('Haan', 'btn');
+    const no = btn('Nahi', 'btn ghost');
+    yes.addEventListener('click', () => resolveWithdrawal(card, id, kind));
+    no.addEventListener('click', () => buildActions(card, id));
+    box.append(q, yes, no);
+  }
+
+  async function resolveWithdrawal(card, id, kind) {
+    const msg = card.querySelector('.msg');
+    card.querySelector('.actions').textContent = '';
+    msg.style.color = 'var(--ok)';
+    msg.textContent = 'Ho raha hai...';
+    try {
+      await runTransaction(db, async (tx) => {
+        const wref = doc(db, 'withdrawals', id);
+        const s = await tx.get(wref);
+        if (!s.exists() || s.data().status !== 'pending') { throw new Error('already'); }
+        tx.update(wref, { status: kind, updatedAt: serverTimestamp() });
+        if (kind === 'cancelled') {
+          tx.update(doc(db, 'users', s.data().uid), { coins: increment(s.data().coins) });
+        }
+      });
+      msg.textContent = kind === 'done' ? 'Done mark ho gaya.' : 'Cancel ho gaya, coin wapas kar diye.';
+    } catch (ex) {
+      console.error(ex);
+      msg.style.color = 'var(--warn)';
+      msg.textContent = ex.message === 'already' ? 'Ye request pehle hi process ho chuki hai.' : 'Nahi ho paya. Dobara koshish karein.';
+      buildActions(card, id);
+    }
+  }
+
+  function syncWithdrawals(snap) {
+    const list = $('w-list');
+    const docs = snap.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => ms(b.createdAt) - ms(a.createdAt));
+    wds.clear();
+    docs.forEach((w) => wds.set(w.id, w));
+    const seen = new Set();
+    docs.forEach((w, idx) => {
+      let card = wCards.get(w.id);
+      if (!card) { card = makeWCard(); wCards.set(w.id, card); }
+      fillWCard(card, w.id, w);
+      if (list.children[idx] !== card) { list.insertBefore(card, list.children[idx] || null); }
+      seen.add(w.id);
+    });
+    wCards.forEach((card, id) => { if (!seen.has(id)) { card.remove(); wCards.delete(id); } });
+    applyWFilter();
+    renderStats();
+  }
+
+  function applyWFilter() {
+    let shown = 0;
+    wCards.forEach((card) => {
+      const ok = filter === 'all' || card.dataset.status === filter;
+      card.hidden = !ok;
+      if (ok) { shown += 1; }
+    });
+    $('w-empty').hidden = shown > 0;
+  }
+}
+</script>
+</body>
+</html>
