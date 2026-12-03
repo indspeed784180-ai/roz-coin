@@ -1,13 +1,11 @@
-// Firebase Console > Project settings > Your apps > Web app mein "firebaseConfig" milta hai.
-// Uski values yahan PASTE_... ki jagah paste karein.
 export const firebaseConfig = {
-  apiKey: "PASTE_API_KEY",
-  authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
-  projectId: "PASTE_PROJECT_ID",
-  storageBucket: "PASTE_PROJECT_ID.appspot.com",
-  messagingSenderId: "PASTE_SENDER_ID",
-  appId: "PASTE_APP_ID"
+  apiKey: "AIzaSyC5ely61CmzpXJz3ANEu70Kan8ptmBk-nY",
+  authDomain: "roj-coin-28992.firebaseapp.com",
+  projectId: "roj-coin-28992",
+  storageBucket: "roj-coin-28992.firebasestorage.app",
+  messagingSenderId: "353530988202",
+  appId: "1:353530988202:web:cf6a91cad034b261bb32d3",
+  measurementId: "G-DBG6MZTHN6"
 };
 
-// Coin ka rate: 100 coin = Rs 1. Sirf dikhane ke liye hai.
 export const COIN_TO_RS = 0.01;
