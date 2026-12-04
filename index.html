@@ -158,6 +158,7 @@
         <p class="sub" style="margin-bottom:14px">You can request a withdrawal any day. Minimum withdrawal: 100 coins.</p>
         <label for="upi">UPI ID</label>
         <input id="upi" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="name@bank">
+        <p id="w-closed" class="notice" hidden></p>
         <button id="w-btn" type="button" class="btn gold block" style="margin-top:12px">Withdraw</button>
         <p id="w-msg" class="err" role="alert"></p>
         <p class="fine">Payments are sent to your UPI ID after verification.</p>
@@ -167,10 +168,6 @@
         <h3 class="display" style="margin-bottom:10px">Withdrawal history</h3>
         <p id="w-empty" class="sub">No withdrawals yet.</p>
         <ul id="w-hist" class="wlist"></ul>
-            <div class="panel" style="text-align:center; margin-top:15px;">
-        <p style="margin:0 0 8px;">Need help with your withdrawal?</p>
-        <p style="margin:0;">Connect Telegram <a href="https://t.me/Rozcoin7" target="_blank" style="color:#0088cc; font-weight:bold; text-decoration:none;">@Rozcoin7</a> for any query.</p>
-            </div>
       </div>
     </section>
 
@@ -311,6 +308,9 @@ function start() {
   let qualifyChecked = false;
   let shownKey = '';
   let taskCache = { key: '', list: [] };
+  let settings = {};
+  let unsubSet = null;
+  let popupShown = '';
 
   const params = new URLSearchParams(location.search);
   const refParam = (params.get('ref') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
@@ -327,6 +327,7 @@ function start() {
   onAuthStateChanged(auth, (u) => {
     if (unsubUser) { unsubUser(); unsubUser = null; }
     if (unsubWd) { unsubWd(); unsubWd = null; }
+    if (unsubSet) { unsubSet(); unsubSet = null; }
     qualifyChecked = false;
     if (!u) { uid = null; profile = null; showScreen('register'); return; }
     uid = u.uid;
@@ -348,6 +349,10 @@ function start() {
     unsubWd = onSnapshot(query(collection(db, 'withdrawals'), where('uid', '==', uid)), (snap) => {
       wds = snap.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => ms(b.createdAt) - ms(a.createdAt));
       renderWallet();
+    }, (err) => { console.error(err); });
+    unsubSet = onSnapshot(doc(db, 'settings', 'app'), (snap) => {
+      settings = snap.exists() ? snap.data() : {};
+      renderSettings();
     }, (err) => { console.error(err); });
   });
 
@@ -415,6 +420,7 @@ function start() {
     renderTasks();
     renderRefer();
     renderWallet();
+    renderSettings();
   }
 
   function renderTasks() {
@@ -569,6 +575,25 @@ function start() {
     window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener');
   });
 
+  /* ---------- admin settings: withdrawal on/off and popup ---------- */
+  function renderSettings() {
+    const open = settings.withdrawalsOpen !== false;
+    const note = $('w-closed');
+    note.hidden = open;
+    note.textContent = open ? '' : (settings.withdrawalsMessage || 'Withdrawals are temporarily closed. Please check again later.');
+    $('w-btn').disabled = !open || busy;
+    const pop = settings.popup;
+    if (pop && pop.id && profile && popupShown !== pop.id) {
+      popupShown = pop.id;
+      let seen = '';
+      try { seen = localStorage.getItem('datadesk.popup') || ''; } catch (e) {}
+      if (seen !== pop.id) {
+        try { localStorage.setItem('datadesk.popup', pop.id); } catch (e) {}
+        openModal({ title: pop.title || 'Notice', body: pop.message || '' });
+      }
+    }
+  }
+
   /* ---------- wallet ---------- */
   const STATUS_TEXT = { pending: 'Processing', done: 'Paid', cancelled: 'Cancelled, coins returned' };
   function renderWallet() {
@@ -598,6 +623,10 @@ function start() {
     if (busy || !profile) { return; }
     const msg = $('w-msg');
     msg.textContent = '';
+    if (settings.withdrawalsOpen === false) {
+      openModal({ title: 'Withdrawals are closed', body: settings.withdrawalsMessage || 'Withdrawals are temporarily closed. Please check again later.' });
+      return;
+    }
     const upi = $('upi').value.trim();
     if (!UPI_RE.test(upi)) { msg.textContent = 'Enter a valid UPI ID, for example name@bank.'; $('upi').focus(); return; }
     if (profile.coins < MIN_WITHDRAW) { msg.textContent = 'The minimum withdrawal is ' + MIN_WITHDRAW + ' coins (₹1).'; return; }
@@ -624,7 +653,7 @@ function start() {
       msg.textContent = 'The request could not be sent. Check your internet connection and try again.';
     } finally {
       busy = false;
-      $('w-btn').disabled = false;
+      $('w-btn').disabled = settings.withdrawalsOpen === false;
     }
   });
 

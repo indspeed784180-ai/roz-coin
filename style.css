@@ -215,3 +215,7 @@ form .btn { width: 100%; margin-top: 6px; }
 .wlist .upi { font-size: 13px; color: var(--muted); font-weight: 500; }
 
 @media (prefers-reduced-motion: reduce) { .fill { transition: none; } }
+
+/* notices and popup text */
+.notice { background: var(--warn-bg); color: var(--warn); border-radius: 10px; padding: 10px 14px; font-weight: 600; margin-bottom: 12px; }
+.sheet .lead { white-space: pre-line; overflow-wrap: anywhere; }
