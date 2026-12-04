@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Roz Coin Admin</title>
+<title>DataDesk Admin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="style.css">
 <style>
   .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
@@ -53,7 +53,7 @@
   <section id="screen-login" class="wrap" hidden>
     <div class="brand">
       <span class="coin" aria-hidden="true">₹</span>
-      <h1 class="display">Roz Coin Admin</h1>
+      <h1 class="display">DataDesk Admin</h1>
     </div>
     <form id="login-form" class="panel" novalidate>
       <div class="field">
@@ -230,7 +230,7 @@ function start() {
     const li = el('li', 'card');
     const top = el('div', 'card-top');
     const left = el('div');
-    left.append(el('div', 'name'), el('div', 'fine phone'));
+    left.append(el('div', 'name'), el('div', 'fine phone'), el('div', 'fine meta'));
     const right = el('div', 'coins num');
     right.append(el('span', 'c-val'), el('small', 'c-rs'));
     top.append(left, right);
@@ -280,6 +280,7 @@ function start() {
   function fillUserCard(card, u) {
     card.querySelector('.name').textContent = u.name || '(naam nahi)';
     card.querySelector('.phone').textContent = u.phone + (u.createdAt ? ' · ' + when(u.createdAt) : '');
+    card.querySelector('.meta').textContent = 'Code ' + (u.refCode || '-') + ' · Referrals ' + (u.refCount || 0) + ' (claimed ' + (u.refClaimed || 0) + ') · Tasks done ' + (u.totalTasks || 0) + (u.referredBy ? ' · Joined by referral' : '');
     card.querySelector('.c-val').textContent = fmt(u.coins) + ' coin';
     card.querySelector('.c-rs').textContent = '≈ ₹' + ((u.coins || 0) * COIN_TO_RS).toFixed(2);
     const input = card.querySelector('input');
@@ -323,7 +324,7 @@ function start() {
     const li = el('li', 'card');
     const top = el('div', 'card-top');
     const left = el('div');
-    left.append(el('div', 'name'), el('div', 'fine phone'), el('div', 'fine when'));
+    left.append(el('div', 'name'), el('div', 'fine phone'), el('div', 'upi'), el('div', 'fine when'));
     const right = el('div', 'coins num');
     right.append(el('span', 'c-val'), el('small', 'c-rs'), el('span', 'chip'));
     top.append(left, right);
@@ -337,6 +338,7 @@ function start() {
   function fillWCard(card, id, w) {
     card.querySelector('.name').textContent = w.name || '(naam nahi)';
     card.querySelector('.phone').textContent = w.phone || '';
+    card.querySelector('.upi').textContent = 'UPI: ' + (w.upi || '-');
     card.querySelector('.when').textContent = when(w.createdAt);
     card.querySelector('.c-val').textContent = fmt(w.coins) + ' coin';
     card.querySelector('.c-rs').textContent = '₹' + ((w.coins || 0) * COIN_TO_RS).toFixed(2);
@@ -372,7 +374,7 @@ function start() {
     const box = card.querySelector('.actions');
     box.textContent = '';
     const q = el('p', 'ask', kind === 'done'
-      ? 'Payment bhej diya? Done mark karein.'
+      ? 'Have you sent the payment to this UPI ID? Mark as Done.'
       : 'Request cancel karein? Coin user ko wapas mil jayenge.');
     const yes = btn('Haan', 'btn');
     const no = btn('Nahi', 'btn ghost');

@@ -1,103 +1,207 @@
 <!doctype html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0F6B4F">
-<title>Roz Coin</title>
+<meta name="theme-color" content="#0F2A5F">
+<title>DataDesk</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<main class="wrap">
+<p id="screen-load" class="center-note">Loading...</p>
 
-  <section id="screen-load" class="wrap">
-    <p class="intro" style="margin-top:40px">Load ho raha hai...</p>
-  </section>
-
-  <section id="screen-setup" class="wrap" hidden>
-    <div class="panel">
-      <p class="lead" style="font-weight:600">Firebase abhi juda nahi hai.</p>
-      <p class="fine" style="margin-top:8px">firebase-config.js mein apni Firebase keys paste karein. Poore steps SETUP.md mein likhe hain.</p>
-    </div>
-  </section>
-
-  <section id="screen-register" class="wrap" hidden>
-    <div class="brand">
-      <span class="coin" aria-hidden="true">₹</span>
-      <h1 class="display">Roz Coin</h1>
-    </div>
-    <p class="intro">Roz ke 30 chhote task poore karo. Har task ke 10 coin, ek din mein 300 coin tak.</p>
-    <form id="reg-form" class="panel" novalidate>
-      <div class="field">
-        <label for="name">Aapka naam</label>
-        <input id="name" name="name" type="text" autocomplete="name" maxlength="40" placeholder="Jaise: Rahul Sharma">
-      </div>
-      <div class="field">
-        <label for="phone">Phone number</label>
-        <input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="10 digit mobile number">
-      </div>
-      <p id="reg-err" class="err" role="alert"></p>
-      <button id="reg-btn" type="submit" class="btn">Register karo</button>
-    </form>
-  </section>
-
-  <section id="screen-home" class="wrap" hidden>
-    <div class="top">
-      <h2 id="hello" class="display"></h2>
-      <span id="today" class="date"></span>
-    </div>
-
-    <div class="balance">
-      <div class="row">
-        <span class="coin" aria-hidden="true">₹</span>
-        <div>
-          <div class="label">Total coin</div>
-          <div id="total" class="big display num">0</div>
-        </div>
-      </div>
-      <div id="rs" class="rs num"></div>
-      <button id="open-withdraw" type="button" class="btn gold">Withdraw</button>
-    </div>
-
-    <div class="progress">
-      <div class="meta">
-        <span id="today-coins" class="num"></span>
-        <span id="task-count" class="num"></span>
-      </div>
-      <div class="track" role="progressbar" id="bar-wrap" aria-label="Aaj ke coin" aria-valuemin="0" aria-valuemax="300" aria-valuenow="0">
-        <div id="bar" class="fill"></div>
-      </div>
-      <p id="flash" class="flash" aria-live="polite"></p>
-    </div>
-
-    <ul id="tasks" class="tasks"></ul>
-    <p id="all-done" class="all-done" hidden>Aaj ke saare task poore. Kal naye task milenge.</p>
-  </section>
-
+<main id="screen-setup" class="wrap" hidden>
+  <div class="panel">
+    <h3>Firebase is not connected</h3>
+    <p class="sub">Paste your Firebase keys into firebase-config.js. The steps are in SETUP.md.</p>
+  </div>
 </main>
 
-<div id="sheet" class="overlay" hidden>
-  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+<main id="screen-register" class="wrap" hidden>
+  <div class="brand">
+    <span class="mark" aria-hidden="true">D</span>
+    <h1 class="display">DataDesk</h1>
+  </div>
+  <h2 class="headline display">Daily data-entry tasks. Earn coins.</h2>
+  <p class="intro">Complete short typing, calculation and formatting tasks every day and collect coins.</p>
+  <ul class="facts">
+    <li><strong>20 tasks a day</strong>, 15 coins each (up to 300 coins a day)</li>
+    <li><strong>100 coins = ₹1</strong></li>
+    <li><strong>UPI withdrawal</strong> on the 7th of every month</li>
+  </ul>
+  <form id="reg-form" class="panel" novalidate>
+    <div class="field">
+      <label for="name">Full name</label>
+      <input id="name" name="name" type="text" autocomplete="name" maxlength="40" placeholder="Rahul Sharma">
+    </div>
+    <div class="field">
+      <label for="phone">Mobile number</label>
+      <input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="10-digit mobile number">
+    </div>
+    <div class="field">
+      <label for="refin">Referral code <span class="opt">(optional)</span></label>
+      <input id="refin" name="refin" type="text" autocapitalize="characters" autocomplete="off" maxlength="6" placeholder="6-character code">
+    </div>
+    <p id="reg-err" class="err" role="alert"></p>
+    <button id="reg-btn" type="submit" class="btn">Create account</button>
+  </form>
+  <p class="fine">Coins are reward points. Withdrawals are available only on the 7th of every month and are paid to your UPI ID after verification.</p>
+</main>
+
+<div id="screen-main" hidden>
+  <header class="appbar">
+    <div class="l"><span class="mark" aria-hidden="true">D</span><span class="t">DataDesk</span></div>
+    <span id="hdr-name" class="who"></span>
+  </header>
+
+  <div class="wrap">
+
+    <!-- Tasks -->
+    <section id="tab-tasks" class="wrap">
+      <div class="balance">
+        <div class="row">
+          <span class="coin" aria-hidden="true">₹</span>
+          <div>
+            <div class="label">Your coins</div>
+            <div class="big display num js-coins">0</div>
+            <div class="rs num js-rs"></div>
+          </div>
+        </div>
+        <div class="rate">100 coins = ₹1</div>
+      </div>
+
+      <div class="progress">
+        <div class="meta">
+          <span id="today-line" class="num"></span>
+          <span id="task-count" class="num"></span>
+        </div>
+        <div class="track" id="bar-wrap" role="progressbar" aria-label="Today's coins" aria-valuemin="0" aria-valuemax="300" aria-valuenow="0">
+          <div id="bar" class="fill"></div>
+        </div>
+        <div id="steps" class="steps" aria-hidden="true"></div>
+      </div>
+
+      <form id="task-card" class="panel" novalidate>
+        <div class="task-head">
+          <span id="t-count" class="tag num"></span>
+          <span id="t-reward" class="reward num"></span>
+        </div>
+        <p id="t-label" class="fine"></p>
+        <p id="t-q" class="task-q"></p>
+        <pre id="t-data" class="data"></pre>
+        <label for="ans" class="fine" style="font-weight:500">Your answer</label>
+        <input id="ans" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+        <button id="t-submit" type="submit" class="btn block" style="margin-top:12px">Submit answer</button>
+        <p id="t-fb" class="fb" role="status" aria-live="polite"></p>
+      </form>
+
+      <div id="day-done" class="panel done-card" hidden>
+        <h3 class="display">All 20 tasks completed</h3>
+        <p class="sub">You earned today's 300 coins. New tasks unlock tomorrow (India time).</p>
+      </div>
+    </section>
+
+    <!-- Refer -->
+    <section id="tab-refer" class="wrap" hidden>
+      <div class="panel">
+        <h3 class="display">Refer and earn</h3>
+        <p class="sub">Share your code with friends. A referral counts when your friend registers with your code and completes 5 tasks.</p>
+        <div class="code-box" style="margin-top:14px">
+          <span id="r-code" class="code">------</span>
+          <span class="fine">Your code</span>
+        </div>
+        <div class="row-btns" style="margin-top:12px">
+          <button id="r-copy" type="button" class="btn ghost">Copy link</button>
+          <button id="r-wa" type="button" class="btn">Share on WhatsApp</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="top" style="margin-bottom:12px">
+          <h3 class="display">Referral rewards</h3>
+          <span class="fine">Successful referrals: <strong id="r-count" class="num">0</strong></span>
+        </div>
+        <div id="tiers"></div>
+      </div>
+
+      <div class="panel">
+        <h3>How it works</h3>
+        <ol class="how">
+          <li>Share your code or link with a friend.</li>
+          <li>Your friend registers with the code.</li>
+          <li>When your friend completes 5 tasks, the referral is counted.</li>
+          <li>Claim your reward at 10 and at 20 referrals.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Wallet -->
+    <section id="tab-wallet" class="wrap" hidden>
+      <div class="balance">
+        <div class="row">
+          <span class="coin" aria-hidden="true">₹</span>
+          <div>
+            <div class="label">Available balance</div>
+            <div class="big display num js-coins">0</div>
+            <div class="rs num js-rs"></div>
+          </div>
+        </div>
+        <div class="rate">100 coins = ₹1. Minimum withdrawal: 100 coins.</div>
+      </div>
+
+      <div class="panel">
+        <h3 class="display">Withdraw to UPI</h3>
+        <p class="sub" style="margin-bottom:14px">Withdrawals are only available on the 7th of every month.</p>
+        <label for="upi">UPI ID</label>
+        <input id="upi" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="name@bank">
+        <button id="w-btn" type="button" class="btn gold block" style="margin-top:12px">Withdraw</button>
+        <p id="w-msg" class="err" role="alert"></p>
+        <p class="fine">Payments are sent to your UPI ID after verification.</p>
+      </div>
+
+      <div class="panel">
+        <h3 class="display" style="margin-bottom:10px">Withdrawal history</h3>
+        <p id="w-empty" class="sub">No withdrawals yet.</p>
+        <ul id="w-hist" class="wlist"></ul>
+      </div>
+    </section>
+
+  </div>
+
+  <nav class="tabbar" aria-label="Main">
+    <div class="in" role="tablist">
+      <button type="button" class="tab" role="tab" data-tab="tasks" aria-selected="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h9"/></svg>
+        Tasks
+      </button>
+      <button type="button" class="tab" role="tab" data-tab="refer" aria-selected="false">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M21 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Refer
+      </button>
+      <button type="button" class="tab" role="tab" data-tab="wallet" aria-selected="false">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7H5a2 2 0 0 1 0-4h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h15V7"/><circle cx="16.5" cy="14" r="1.2"/></svg>
+        Wallet
+      </button>
+    </div>
+  </nav>
+</div>
+
+<div id="modal" class="overlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="m-title">
     <div class="sheet-head">
-      <h3 id="sheet-title" class="display">Withdraw</h3>
-      <button id="close-withdraw" type="button" class="btn ghost sm">Band karo</button>
+      <h3 id="m-title" class="display"></h3>
+      <button id="m-x" type="button" class="btn ghost sm">Close</button>
     </div>
     <div class="badge-row">
-      <div id="s-badge" class="date-badge"><span>7<small>tarikh</small></span></div>
-      <div>
-        <p id="s-lead" class="lead"></p>
-        <p id="s-sub" class="sub"></p>
-      </div>
+      <div id="m-badge" class="date-badge"><span>7<small>th</small></span></div>
+      <p id="m-body" class="lead"></p>
     </div>
-    <p id="s-bal" class="sub num"></p>
-    <button id="s-action" type="button" class="btn" hidden></button>
-    <p id="s-note" class="fine" role="status" hidden></p>
-    <h3 id="s-list-title" class="display" style="font-size:16px" hidden>Aapki requests</h3>
-    <ul id="s-list" class="wlist"></ul>
+    <p id="m-sub" class="sub"></p>
+    <button id="m-ok" type="button" class="btn">Got it</button>
   </div>
 </div>
 
@@ -105,65 +209,94 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
-  getFirestore, doc, setDoc, updateDoc, onSnapshot, collection, query, where,
+  getFirestore, doc, getDoc, updateDoc, onSnapshot, collection, query, where,
   writeBatch, serverTimestamp, increment, arrayUnion
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig, COIN_TO_RS } from "./firebase-config.js";
+import { makeTasks, check } from "./tasks.js";
 
 const $ = (id) => document.getElementById(id);
-const COINS_PER_TASK = 10;   // firestore.rules mein bhi yahi 10 hai
-const DAILY_MAX = 300;       // 30 task x 10 coin
-const WITHDRAW_DAY = 7;      // firestore.rules mein bhi 7 hai
+const TASK_COINS = 15;        // firestore.rules: 15
+const TASKS_PER_DAY = 20;     // firestore.rules: 20
+const DAILY_MAX = TASK_COINS * TASKS_PER_DAY;   // 300 coins = Rs 3
+const WITHDRAW_DAY = 7;       // firestore.rules: 7
+const MIN_WITHDRAW = 100;     // 100 coins = Rs 1
+const QUALIFY_TASKS = 5;      // firestore.rules: 5
+const TIERS = [{ n: 10, coins: 2000 }, { n: 20, coins: 5000 }];   // firestore.rules: 10 -> 2000, 20 -> 5000
+const UPI_RE = /^[a-zA-Z0-9._-]{2,64}@[a-zA-Z0-9]{2,32}$/;
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const CODE_RE = /^[A-HJ-NP-Z2-9]{6}$/;
 
-const TASKS = [
-  'Ek glass paani piyo',
-  'Apna bistar theek karo',
-  'Achhe se brush karo',
-  '5 minute stretching karo',
-  '10 minute walk karo',
-  'Nashta karo',
-  'Ghar mein kisi ko Good Morning bolo',
-  'Kisi kitab ka ek page padho',
-  '5 baar gehri saans lo',
-  'Phone se ek bekaar photo delete karo',
-  'Ek aur glass paani piyo',
-  'Ek fal khao',
-  'Kamre ki 5 cheezein jagah par rakho',
-  'Kisi dost ko hello message bhejo',
-  'Ek nayi English word seekho',
-  '10 squats karo',
-  'Aaj ka ek target likho',
-  'Ghar ke kaam mein ek madad karo',
-  '5 minute dhoop mein raho',
-  'Ek achhi baat likho jiske liye shukriya ho',
-  'Screen se 10 minute ka break lo',
-  'Khana khane se pehle haath dhoyo',
-  'Ek gaana suno aur relax karo',
-  'Kisi ko Thank you bolo',
-  'Kal ke kapde nikaal kar rakho',
-  'Aaj ke kharche ka hisaab likho',
-  'Ek paheli ya riddle solve karo',
-  'Raat ka khana jaldi khao',
-  'Sone se 15 minute pehle phone door rakho',
-  'Kal ka plan likho'
-];
+const fmt = (n) => Number(n || 0).toLocaleString('en-IN');
+const rs = (c) => (Number(c || 0) * COIN_TO_RS).toFixed(2);
 
-const SCREENS = ['load', 'setup', 'register', 'home'];
-function showScreen(name) {
-  SCREENS.forEach((s) => { $('screen-' + s).hidden = s !== name; });
-}
-function fmt(n) { return Number(n).toLocaleString('en-IN'); }
-
-/* India time (UTC+5:30), chahe phone ki timezone kuch bhi ho */
+/* India time (UTC+5:30), whatever the phone's timezone is */
 function ist() {
   const t = new Date(Date.now() + 330 * 60000);
   return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() };
 }
-function dayKey() { const p = ist(); return p.y + '-' + p.m + '-' + p.d; } // zero padding nahi, rules se match karta hai
+function dayKey() { const p = ist(); return p.y + '-' + p.m + '-' + p.d; }   // no zero padding, matches firestore.rules
+function nextWithdrawal() {
+  const p = ist();
+  const nm = p.d > WITHDRAW_DAY ? p.m : p.m - 1;
+  const nextUtc = Date.UTC(p.y, nm, WITHDRAW_DAY);
+  const days = Math.round((nextUtc - Date.UTC(p.y, p.m - 1, p.d)) / 86400000);
+  const text = new Date(nextUtc).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return { days: days, text: text };
+}
 function ms(t) { return t && t.toMillis ? t.toMillis() : Date.now(); }
 
-const configured = !String(firebaseConfig.apiKey).startsWith('PASTE');
-if (!configured) {
+/* ---------- screens ---------- */
+const SCREENS = ['load', 'setup', 'register', 'main'];
+function showScreen(name) {
+  SCREENS.forEach((s) => { $('screen-' + s).hidden = s !== name; });
+  document.body.classList.toggle('has-tabbar', name === 'main');
+}
+let tab = 'tasks';
+function setTab(name) {
+  tab = name;
+  ['tasks', 'refer', 'wallet'].forEach((t) => { $('tab-' + t).hidden = t !== name; });
+  document.querySelectorAll('.tab').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === name ? 'true' : 'false'));
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
+
+/* ---------- popup ---------- */
+let lastFocus = null;
+function openModal(o) {
+  lastFocus = document.activeElement;
+  $('m-title').textContent = o.title;
+  $('m-body').textContent = o.body;
+  $('m-sub').textContent = o.sub || '';
+  $('m-sub').hidden = !o.sub;
+  $('m-badge').hidden = !o.badge;
+  $('m-badge').className = 'date-badge' + (o.ok ? ' ok' : '');
+  if (o.badge) { $('m-badge').textContent = ''; const s = document.createElement('span'); s.appendChild(document.createTextNode(o.badge)); const sm = document.createElement('small'); sm.textContent = o.badgeSmall || ''; s.appendChild(sm); $('m-badge').appendChild(s); }
+  $('modal').hidden = false;
+  $('m-ok').focus();
+}
+function closeModal() {
+  $('modal').hidden = true;
+  if (lastFocus && lastFocus.focus) { lastFocus.focus(); }
+}
+$('m-ok').addEventListener('click', closeModal);
+$('m-x').addEventListener('click', closeModal);
+$('modal').addEventListener('click', (e) => { if (e.target === $('modal')) { closeModal(); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('modal').hidden) { closeModal(); } });
+
+async function copyText(text, btn) {
+  const old = btn.textContent;
+  const flash = (t) => { btn.textContent = t; setTimeout(() => { btn.textContent = old; }, 1600); };
+  try { await navigator.clipboard.writeText(text); flash('Copied'); }
+  catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); flash('Copied'); } catch (_) { flash('Copy failed'); }
+    ta.remove();
+  }
+}
+
+if (String(firebaseConfig.apiKey).startsWith('PASTE')) {
   showScreen('setup');
 } else {
   start();
@@ -180,22 +313,34 @@ function start() {
   let unsubUser = null;
   let unsubWd = null;
   let busy = false;
+  let qualifyChecked = false;
+  let shownKey = '';
+  let taskCache = { key: '', list: [] };
 
-  function todayDone() {
-    return profile && profile.day === dayKey() ? (profile.doneIds || []) : [];
+  const params = new URLSearchParams(location.search);
+  const refParam = (params.get('ref') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  if (refParam) { $('refin').value = refParam; }
+  try { const saved = localStorage.getItem('datadesk.upi'); if (saved) { $('upi').value = saved; } } catch (e) {}
+
+  function todayDone() { return profile && profile.day === dayKey() ? (profile.doneIds || []) : []; }
+  function getTasks() {
+    const key = uid + '|' + dayKey();
+    if (taskCache.key !== key) { taskCache = { key: key, list: makeTasks(key, TASKS_PER_DAY) }; }
+    return taskCache.list;
   }
 
   onAuthStateChanged(auth, (u) => {
     if (unsubUser) { unsubUser(); unsubUser = null; }
     if (unsubWd) { unsubWd(); unsubWd = null; }
+    qualifyChecked = false;
     if (!u) { uid = null; profile = null; showScreen('register'); return; }
     uid = u.uid;
     unsubUser = onSnapshot(doc(db, 'users', uid), (snap) => {
       if (snap.exists()) {
         profile = snap.data();
-        showScreen('home');
-        renderHome();
-        if (!$('sheet').hidden) { renderSheet(); }
+        showScreen('main');
+        renderAll();
+        tryQualify();
       } else {
         profile = null;
         showScreen('register');
@@ -203,187 +348,303 @@ function start() {
     }, (err) => {
       console.error(err);
       showScreen('register');
-      $('reg-err').textContent = 'Server se connect nahi ho paya. Internet aur Firebase rules check karein.';
+      $('reg-err').textContent = 'Could not connect to the server. Check your internet connection and try again.';
     });
     unsubWd = onSnapshot(query(collection(db, 'withdrawals'), where('uid', '==', uid)), (snap) => {
       wds = snap.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => ms(b.createdAt) - ms(a.createdAt));
-      if (!$('sheet').hidden) { renderSheet(); }
+      renderWallet();
     }, (err) => { console.error(err); });
   });
 
   /* ---------- register ---------- */
   const phoneInput = $('phone');
-  phoneInput.addEventListener('input', () => {
-    phoneInput.value = phoneInput.value.replace(/\D/g, '').slice(0, 10);
-  });
+  phoneInput.addEventListener('input', () => { phoneInput.value = phoneInput.value.replace(/\D/g, '').slice(0, 10); });
+  $('refin').addEventListener('input', () => { $('refin').value = $('refin').value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); });
+
+  function newCode() {
+    let c = '';
+    for (let i = 0; i < 6; i++) { c += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]; }
+    return c;
+  }
+
   $('reg-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = $('name').value.trim();
     const phone = phoneInput.value.replace(/\D/g, '');
+    const refIn = $('refin').value.trim();
     const err = $('reg-err');
-    if (name.length < 2) { err.textContent = 'Apna poora naam likhein.'; $('name').focus(); return; }
-    if (!/^[6-9]\d{9}$/.test(phone)) { err.textContent = 'Sahi 10 digit ka mobile number likhein (6, 7, 8 ya 9 se shuru).'; phoneInput.focus(); return; }
+    if (name.length < 2) { err.textContent = 'Enter your full name.'; $('name').focus(); return; }
+    if (!/^[6-9]\d{9}$/.test(phone)) { err.textContent = 'Enter a valid 10-digit mobile number that starts with 6, 7, 8 or 9.'; phoneInput.focus(); return; }
+    if (refIn && !CODE_RE.test(refIn)) { err.textContent = 'The referral code must have 6 characters. Leave it empty if you do not have one.'; $('refin').focus(); return; }
     err.textContent = '';
     $('reg-btn').disabled = true;
     try {
       const user = auth.currentUser || (await signInAnonymously(auth)).user;
-      await setDoc(doc(db, 'users', user.uid), {
-        name: name, phone: phone, coins: 0, day: '', doneIds: [], createdAt: serverTimestamp()
+      const taken = await getDoc(doc(db, 'phones', phone));
+      if (taken.exists()) { err.textContent = 'This mobile number is already registered. If you lost access to your account, contact support.'; return; }
+      let referredBy = '';
+      if (refIn) {
+        const rc = await getDoc(doc(db, 'refcodes', refIn));
+        if (!rc.exists()) { err.textContent = 'This referral code was not found. Check the code or leave it empty.'; return; }
+        referredBy = rc.data().uid;
+        if (referredBy === user.uid) { err.textContent = 'You cannot use your own referral code.'; return; }
+      }
+      let code = '';
+      for (let k = 0; k < 8 && !code; k++) {
+        const c = newCode();
+        const s = await getDoc(doc(db, 'refcodes', c));
+        if (!s.exists()) { code = c; }
+      }
+      if (!code) { err.textContent = 'Could not create your referral code. Please try again.'; return; }
+      const b = writeBatch(db);
+      b.set(doc(db, 'users', user.uid), {
+        name: name, phone: phone, coins: 0, day: '', doneIds: [], createdAt: serverTimestamp(),
+        refCode: code, referredBy: referredBy, refCount: 0, refClaimed: 0, totalTasks: 0
       });
+      b.set(doc(db, 'refcodes', code), { uid: user.uid });
+      b.set(doc(db, 'phones', phone), { uid: user.uid });
+      await b.commit();
     } catch (ex) {
       console.error(ex);
-      err.textContent = 'Register nahi ho paya. Internet check karke dobara koshish karein.';
+      err.textContent = 'Registration failed. Check your internet connection and try again.';
     } finally {
       $('reg-btn').disabled = false;
     }
   });
 
-  /* ---------- home ---------- */
-  function renderHome() {
+  /* ---------- render ---------- */
+  function renderAll() {
+    $('hdr-name').textContent = profile.name;
+    document.querySelectorAll('.js-coins').forEach((e) => { e.textContent = fmt(profile.coins); });
+    document.querySelectorAll('.js-rs').forEach((e) => { e.textContent = '≈ ₹' + rs(profile.coins); });
+    renderTasks();
+    renderRefer();
+    renderWallet();
+  }
+
+  function renderTasks() {
     const done = todayDone();
     const n = done.length;
-    const todayCoins = n * COINS_PER_TASK;
-
-    $('hello').textContent = 'Namaste, ' + profile.name;
-    $('today').textContent = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' });
-    $('total').textContent = fmt(profile.coins);
-    $('rs').textContent = '≈ ₹' + (profile.coins * COIN_TO_RS).toFixed(2);
-    $('today-coins').textContent = 'Aaj: ' + todayCoins + ' / ' + DAILY_MAX + ' coin';
-    $('task-count').textContent = n + ' / ' + TASKS.length + ' task';
+    const todayCoins = n * TASK_COINS;
+    $('today-line').textContent = 'Today: ' + todayCoins + ' / ' + DAILY_MAX + ' coins';
+    $('task-count').textContent = n + ' / ' + TASKS_PER_DAY + ' tasks';
     $('bar').style.width = (todayCoins / DAILY_MAX * 100) + '%';
     $('bar-wrap').setAttribute('aria-valuenow', String(todayCoins));
-    $('all-done').hidden = n < TASKS.length;
 
-    const list = $('tasks');
-    list.textContent = '';
-    TASKS.forEach((text, i) => {
-      const isDone = done.indexOf(i) !== -1;
-      const li = document.createElement('li');
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'task' + (isDone ? ' done' : '');
-      b.setAttribute('aria-pressed', isDone ? 'true' : 'false');
-      if (isDone) { b.disabled = true; }
-      const tick = document.createElement('span'); tick.className = 'tick'; tick.textContent = '✓'; tick.setAttribute('aria-hidden', 'true');
-      const txt = document.createElement('span'); txt.className = 'txt'; txt.textContent = text;
-      const pts = document.createElement('span'); pts.className = 'pts num'; pts.textContent = '+' + COINS_PER_TASK;
-      b.appendChild(tick); b.appendChild(txt); b.appendChild(pts);
-      b.addEventListener('click', () => completeTask(i));
-      li.appendChild(b);
-      list.appendChild(li);
+    const steps = $('steps');
+    steps.textContent = '';
+    for (let i = 0; i < TASKS_PER_DAY; i++) {
+      const s = document.createElement('span');
+      s.className = i < n ? 'd' : (i === n ? 'c' : '');
+      steps.appendChild(s);
+    }
+
+    const finished = n >= TASKS_PER_DAY;
+    $('task-card').hidden = finished;
+    $('day-done').hidden = !finished;
+    if (finished) { shownKey = ''; return; }
+
+    const key = dayKey() + ':' + n;
+    if (shownKey === key) { return; }
+    shownKey = key;
+    const t = getTasks()[n];
+    $('t-count').textContent = 'Task ' + (n + 1) + ' of ' + TASKS_PER_DAY;
+    $('t-reward').textContent = '+' + TASK_COINS + ' coins';
+    $('t-label').textContent = t.label;
+    $('t-q').textContent = t.q;
+    $('t-data').textContent = t.data;
+    const input = $('ans');
+    input.value = '';
+    input.placeholder = t.ph || '';
+    input.inputMode = t.kind === 'num' ? 'decimal' : 'text';
+  }
+
+  $('task-card').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (busy || !profile) { return; }
+    const done = todayDone();
+    const n = done.length;
+    if (n >= TASKS_PER_DAY) { return; }
+    const fb = $('t-fb');
+    const val = $('ans').value;
+    if (!val.trim()) { fb.className = 'fb bad'; fb.textContent = 'Enter your answer first.'; return; }
+    if (!check(getTasks()[n], val)) {
+      fb.className = 'fb bad';
+      fb.textContent = 'This answer is not correct. Check the data carefully and try again.';
+      return;
+    }
+    busy = true;
+    $('t-submit').disabled = true;
+    const today = dayKey();
+    const same = profile.day === today;
+    try {
+      await updateDoc(doc(db, 'users', uid), {
+        coins: increment(TASK_COINS),
+        totalTasks: increment(1),
+        day: today,
+        doneIds: same ? arrayUnion(n) : [n]
+      });
+      fb.className = 'fb good';
+      fb.textContent = '+' + TASK_COINS + ' coins added.';
+      $('ans').focus();
+    } catch (ex) {
+      console.error(ex);
+      fb.className = 'fb bad';
+      fb.textContent = 'Could not save your answer. Check your internet connection and submit again.';
+    } finally {
+      busy = false;
+      $('t-submit').disabled = false;
+    }
+  });
+
+  /* ---------- referral ---------- */
+  async function tryQualify() {
+    if (qualifyChecked || !profile || !profile.referredBy || (profile.totalTasks || 0) < QUALIFY_TASKS) { return; }
+    qualifyChecked = true;
+    try {
+      const ex = await getDoc(doc(db, 'referrals', uid));
+      if (ex.exists()) { return; }
+      const b = writeBatch(db);
+      b.set(doc(db, 'referrals', uid), { referrerUid: profile.referredBy, createdAt: serverTimestamp() });
+      b.update(doc(db, 'users', profile.referredBy), { refCount: increment(1) });
+      await b.commit();
+    } catch (e) { console.error(e); }
+  }
+
+  function refLink() { return location.origin + location.pathname + '?ref=' + (profile.refCode || ''); }
+
+  function renderRefer() {
+    const count = profile.refCount || 0;
+    const claimed = profile.refClaimed || 0;
+    $('r-code').textContent = profile.refCode || '------';
+    $('r-count').textContent = fmt(count);
+    const box = $('tiers');
+    box.textContent = '';
+    TIERS.forEach((t, idx) => {
+      const el = document.createElement('div');
+      el.className = 'tier';
+      const head = document.createElement('div');
+      head.className = 'head';
+      const a = document.createElement('strong');
+      a.textContent = t.n + ' successful referrals';
+      const b = document.createElement('span');
+      b.className = 'rew num';
+      b.textContent = '+' + fmt(t.coins) + ' coins (₹' + rs(t.coins) + ')';
+      head.append(a, b);
+      const track = document.createElement('div');
+      track.className = 'track';
+      const fill = document.createElement('div');
+      fill.className = 'fill blue';
+      fill.style.width = (Math.min(count, t.n) / t.n * 100) + '%';
+      track.appendChild(fill);
+      const info = document.createElement('div');
+      info.className = 'fine num';
+      info.textContent = Math.min(count, t.n) + ' of ' + t.n;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn block';
+      const already = claimed >= t.n;
+      const reached = count >= t.n;
+      const previousDone = idx === 0 || claimed >= TIERS[idx - 1].n;
+      if (already) { btn.textContent = 'Claimed'; btn.disabled = true; btn.classList.add('ghost'); }
+      else if (reached && previousDone) { btn.textContent = 'Claim ' + fmt(t.coins) + ' coins'; btn.classList.add('gold'); btn.addEventListener('click', () => claim(t)); }
+      else if (reached) { btn.textContent = 'Claim the first reward first'; btn.disabled = true; btn.classList.add('ghost'); }
+      else { btn.textContent = 'Locked'; btn.disabled = true; btn.classList.add('ghost'); }
+      el.append(head, track, info, btn);
+      box.appendChild(el);
     });
   }
 
-  async function completeTask(i) {
-    if (busy || !profile) { return; }
-    const today = dayKey();
-    const done = todayDone();
-    if (done.indexOf(i) !== -1 || done.length >= TASKS.length) { return; }
+  async function claim(t) {
+    if (busy) { return; }
     busy = true;
-    const data = profile.day === today
-      ? { coins: increment(COINS_PER_TASK), doneIds: arrayUnion(i), day: today }
-      : { coins: increment(COINS_PER_TASK), doneIds: [i], day: today };
     try {
-      await updateDoc(doc(db, 'users', uid), data);
-      $('flash').textContent = '+' + COINS_PER_TASK + ' coin mile';
+      await updateDoc(doc(db, 'users', uid), { coins: increment(t.coins), refClaimed: t.n });
+      openModal({ title: 'Reward added', body: fmt(t.coins) + ' coins have been added to your balance.', sub: 'Thank you for referring your friends.', badge: '✓', ok: true });
     } catch (ex) {
       console.error(ex);
-      $('flash').textContent = 'Save nahi hua. Internet check karke dobara dabayein.';
-    } finally {
-      busy = false;
-    }
+      openModal({ title: 'Could not claim', body: 'The reward could not be added right now.', sub: 'Check your internet connection and try again.' });
+    } finally { busy = false; }
   }
 
-  /* ---------- withdraw ---------- */
-  const sheet = $('sheet');
-  let lastFocus = null;
-  const STATUS_TEXT = { pending: 'Pending', done: 'Done', cancelled: 'Cancel (coin wapas)' };
-
-  function renderSheet() {
+  $('r-copy').addEventListener('click', () => { if (profile) { copyText(refLink(), $('r-copy')); } });
+  $('r-wa').addEventListener('click', () => {
     if (!profile) { return; }
-    const p = ist();
-    const isOpenDay = p.d === WITHDRAW_DAY;
-    const badge = $('s-badge');
-    const action = $('s-action');
-    $('s-bal').textContent = 'Aapke coin: ' + fmt(profile.coins) + ' (≈ ₹' + (profile.coins * COIN_TO_RS).toFixed(2) + ')';
+    const msg = 'Join me on DataDesk. Complete daily data-entry tasks and earn coins. Use my referral code ' + profile.refCode + ' when you register: ' + refLink();
+    window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+  });
 
-    if (isOpenDay) {
-      badge.classList.add('open');
-      $('s-lead').textContent = 'Aaj withdrawal khula hai';
-      $('s-sub').textContent = 'Withdrawal open today. Har mahine ki 7 tarikh ko khulta hai.';
-      action.hidden = false;
-      action.textContent = profile.coins > 0 ? 'Withdraw request karo' : 'Abhi coin nahi hain';
-      action.disabled = profile.coins <= 0;
-    } else {
-      badge.classList.remove('open');
-      const nm = p.d > WITHDRAW_DAY ? p.m : p.m - 1;   // Date.UTC mein month 0 se shuru
-      const nextUtc = Date.UTC(p.y, nm, WITHDRAW_DAY);
-      const days = Math.round((nextUtc - Date.UTC(p.y, p.m - 1, p.d)) / 86400000);
-      const nextText = new Date(nextUtc).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-      $('s-lead').textContent = 'Withdrawal ' + WITHDRAW_DAY + ' tarikh ko khulega';
-      $('s-sub').textContent = 'Withdrawal opens on the ' + WITHDRAW_DAY + 'th of every month. Agla: ' + nextText + ' (' + days + ' din baad).';
-      action.hidden = true;
-    }
-
-    const ul = $('s-list');
+  /* ---------- wallet ---------- */
+  const STATUS_TEXT = { pending: 'Processing', done: 'Paid', cancelled: 'Cancelled, coins returned' };
+  function renderWallet() {
+    if (!profile) { return; }
+    $('w-empty').hidden = wds.length > 0;
+    const ul = $('w-hist');
     ul.textContent = '';
-    $('s-list-title').hidden = wds.length === 0;
     wds.forEach((w) => {
       const li = document.createElement('li');
-      const left = document.createElement('span');
-      left.className = 'num';
-      left.textContent = fmt(w.coins) + ' coin · ' + new Date(ms(w.createdAt)).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
+      const left = document.createElement('div');
+      const top = document.createElement('div');
+      top.className = 'num';
+      top.textContent = fmt(w.coins) + ' coins (₹' + rs(w.coins) + ') · ' + new Date(ms(w.createdAt)).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
+      const upi = document.createElement('div');
+      upi.className = 'upi';
+      upi.textContent = w.upi || '';
+      left.append(top, upi);
       const chip = document.createElement('span');
       chip.className = 'chip ' + w.status;
       chip.textContent = STATUS_TEXT[w.status] || w.status;
-      li.appendChild(left); li.appendChild(chip);
+      li.append(left, chip);
       ul.appendChild(li);
     });
   }
 
-  $('s-action').addEventListener('click', async () => {
-    if (busy || !profile || ist().d !== WITHDRAW_DAY || profile.coins <= 0) { return; }
-    busy = true;
-    const note = $('s-note');
-    $('s-action').disabled = true;
-    try {
-      const batch = writeBatch(db);
-      batch.set(doc(collection(db, 'withdrawals')), {
-        uid: uid, name: profile.name, phone: profile.phone,
-        coins: profile.coins, status: 'pending', createdAt: serverTimestamp()
+  $('w-btn').addEventListener('click', async () => {
+    if (busy || !profile) { return; }
+    const msg = $('w-msg');
+    msg.textContent = '';
+    const p = ist();
+    if (p.d !== WITHDRAW_DAY) {
+      const nx = nextWithdrawal();
+      openModal({
+        title: 'Withdrawals open on the 7th',
+        body: 'Withdrawals are only available on the 7th of every month.',
+        sub: 'Your next withdrawal date is ' + nx.text + ' (' + (nx.days === 1 ? 'tomorrow' : 'in ' + nx.days + ' days') + '). Keep completing tasks to add more coins before then.',
+        badge: '7', badgeSmall: 'every month'
       });
-      batch.update(doc(db, 'users', uid), { coins: 0 });
-      await batch.commit();
-      note.hidden = false;
-      note.textContent = 'Request bhej di gayi. Admin ke Done karne par yahan status badal jayega.';
+      return;
+    }
+    const upi = $('upi').value.trim();
+    if (!UPI_RE.test(upi)) { msg.textContent = 'Enter a valid UPI ID, for example name@bank.'; $('upi').focus(); return; }
+    if (profile.coins < MIN_WITHDRAW) { msg.textContent = 'The minimum withdrawal is ' + MIN_WITHDRAW + ' coins (₹1).'; return; }
+    busy = true;
+    $('w-btn').disabled = true;
+    const coins = profile.coins;
+    try {
+      const b = writeBatch(db);
+      b.set(doc(collection(db, 'withdrawals')), {
+        uid: uid, name: profile.name, phone: profile.phone, upi: upi,
+        coins: coins, status: 'pending', createdAt: serverTimestamp()
+      });
+      b.update(doc(db, 'users', uid), { coins: 0 });
+      await b.commit();
+      try { localStorage.setItem('datadesk.upi', upi); } catch (e) {}
+      openModal({
+        title: 'Request submitted',
+        body: 'Your withdrawal of ' + fmt(coins) + ' coins (₹' + rs(coins) + ') to ' + upi + ' has been received.',
+        sub: 'Payments are sent to your UPI ID after verification. You can track the status under Withdrawal history.',
+        badge: '✓', ok: true
+      });
     } catch (ex) {
       console.error(ex);
-      note.hidden = false;
-      note.textContent = 'Request nahi ja payi. Internet check karke dobara koshish karein.';
+      msg.textContent = 'The request could not be sent. Check your internet connection and try again.';
     } finally {
       busy = false;
-      renderSheet();
+      $('w-btn').disabled = false;
     }
   });
 
-  function openSheet() {
-    lastFocus = document.activeElement;
-    $('s-note').hidden = true;
-    renderSheet();
-    sheet.hidden = false;
-    $('close-withdraw').focus();
-  }
-  function closeSheet() {
-    sheet.hidden = true;
-    if (lastFocus && lastFocus.focus) { lastFocus.focus(); }
-  }
-  $('open-withdraw').addEventListener('click', openSheet);
-  $('close-withdraw').addEventListener('click', closeSheet);
-  sheet.addEventListener('click', (e) => { if (e.target === sheet) { closeSheet(); } });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet.hidden) { closeSheet(); } });
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && profile) { renderHome(); }
-  });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && profile) { renderAll(); } });
 }
 </script>
 </body>
