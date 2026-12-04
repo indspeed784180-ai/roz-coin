@@ -31,7 +31,7 @@
   <ul class="facts">
     <li><strong>20 tasks a day</strong>, 15 coins each (up to 300 coins a day)</li>
     <li><strong>100 coins = ₹1</strong></li>
-    <li><strong>UPI withdrawal</strong> on the 7th of every month</li>
+    <li><strong>UPI withdrawal</strong> available every day</li>
   </ul>
   <form id="reg-form" class="panel" novalidate>
     <div class="field">
@@ -49,7 +49,7 @@
     <p id="reg-err" class="err" role="alert"></p>
     <button id="reg-btn" type="submit" class="btn">Create account</button>
   </form>
-  <p class="fine">Coins are reward points. Withdrawals are available only on the 7th of every month and are paid to your UPI ID after verification.</p>
+  <p class="fine">Coins are reward points. You can request a withdrawal any day. Payments are sent to your UPI ID after verification.</p>
 </main>
 
 <div id="screen-main" hidden>
@@ -155,7 +155,7 @@
 
       <div class="panel">
         <h3 class="display">Withdraw to UPI</h3>
-        <p class="sub" style="margin-bottom:14px">Withdrawals are only available on the 7th of every month.</p>
+        <p class="sub" style="margin-bottom:14px">You can request a withdrawal any day. Minimum withdrawal: 100 coins.</p>
         <label for="upi">UPI ID</label>
         <input id="upi" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="name@bank">
         <button id="w-btn" type="button" class="btn gold block" style="margin-top:12px">Withdraw</button>
@@ -219,7 +219,6 @@ const $ = (id) => document.getElementById(id);
 const TASK_COINS = 15;        // firestore.rules: 15
 const TASKS_PER_DAY = 20;     // firestore.rules: 20
 const DAILY_MAX = TASK_COINS * TASKS_PER_DAY;   // 300 coins = Rs 3
-const WITHDRAW_DAY = 4;       // firestore.rules: 7
 const MIN_WITHDRAW = 100;     // 100 coins = Rs 1
 const QUALIFY_TASKS = 5;      // firestore.rules: 5
 const TIERS = [{ n: 10, coins: 2000 }, { n: 20, coins: 5000 }];   // firestore.rules: 10 -> 2000, 20 -> 5000
@@ -236,14 +235,6 @@ function ist() {
   return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() };
 }
 function dayKey() { const p = ist(); return p.y + '-' + p.m + '-' + p.d; }   // no zero padding, matches firestore.rules
-function nextWithdrawal() {
-  const p = ist();
-  const nm = p.d > WITHDRAW_DAY ? p.m : p.m - 1;
-  const nextUtc = Date.UTC(p.y, nm, WITHDRAW_DAY);
-  const days = Math.round((nextUtc - Date.UTC(p.y, p.m - 1, p.d)) / 86400000);
-  const text = new Date(nextUtc).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-  return { days: days, text: text };
-}
 function ms(t) { return t && t.toMillis ? t.toMillis() : Date.now(); }
 
 /* ---------- screens ---------- */
@@ -603,17 +594,6 @@ function start() {
     if (busy || !profile) { return; }
     const msg = $('w-msg');
     msg.textContent = '';
-    const p = ist();
-    if (p.d !== WITHDRAW_DAY) {
-      const nx = nextWithdrawal();
-      openModal({
-        title: 'Withdrawals open on the 7th',
-        body: 'Withdrawals are only available on the 7th of every month.',
-        sub: 'Your next withdrawal date is ' + nx.text + ' (' + (nx.days === 1 ? 'tomorrow' : 'in ' + nx.days + ' days') + '). Keep completing tasks to add more coins before then.',
-        badge: '7', badgeSmall: 'every month'
-      });
-      return;
-    }
     const upi = $('upi').value.trim();
     if (!UPI_RE.test(upi)) { msg.textContent = 'Enter a valid UPI ID, for example name@bank.'; $('upi').focus(); return; }
     if (profile.coins < MIN_WITHDRAW) { msg.textContent = 'The minimum withdrawal is ' + MIN_WITHDRAW + ' coins (₹1).'; return; }
