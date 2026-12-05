@@ -91,6 +91,7 @@
       <button id="tab-w" type="button" class="btn" role="tab" aria-selected="true">Withdrawal requests</button>
       <button id="tab-u" type="button" class="btn" role="tab" aria-selected="false">Users</button>
       <button id="tab-s" type="button" class="btn" role="tab" aria-selected="false">Popup and settings</button>
+      <button id="tab-g" type="button" class="btn" role="tab" aria-selected="false">Premium & Badges</button>
     </div>
 
     <div id="pane-w" class="wrap wide">
@@ -111,6 +112,16 @@
       </div>
       <ul id="u-list" class="cards"></ul>
       <p id="u-empty" class="empty" hidden>Koi user nahi mila.</p>
+    </div>
+
+    <div id="pane-g" class="wrap wide" hidden>
+      <div class="panel">
+        <h3 class="display">Premium & Badges</h3>
+        <p class="sub">User search karke Premium access aur Gold Badge ON/OFF karein.</p>
+        <label for="g-search">User dhoondhein</label><input id="g-search" type="search" placeholder="Naam ya phone number">
+        <ul id="g-list" class="cards" style="margin-top:12px"></ul>
+        <p id="g-empty" class="empty" hidden>Koi user nahi mila.</p>
+      </div>
     </div>
 
     <div id="pane-s" class="wrap wide" hidden>
@@ -194,6 +205,7 @@ function start() {
   const wds = new Map();
   const userCards = new Map();
   const wCards = new Map();
+  const gCards = new Map();
   let unsubs = [];
   let filter = 'pending';
 
@@ -252,7 +264,7 @@ function start() {
 
   /* ---------- tabs ---------- */
   function setTab(which) {
-    ['w', 'u', 's'].forEach((t) => {
+    ['w', 'u', 's', 'g'].forEach((t) => {
       $('tab-' + t).setAttribute('aria-selected', t === which ? 'true' : 'false');
       $('pane-' + t).hidden = t !== which;
     });
@@ -260,6 +272,8 @@ function start() {
   $('tab-w').addEventListener('click', () => setTab('w'));
   $('tab-u').addEventListener('click', () => setTab('u'));
   $('tab-s').addEventListener('click', () => setTab('s'));
+  $('tab-g').addEventListener('click', () => setTab('g'));
+  $('g-search').addEventListener('input', applyGameUserSearch);
   $('w-filters').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-f]');
     if (!b) { return; }
@@ -332,6 +346,69 @@ function start() {
     card.dataset.search = ((u.name || '') + ' ' + (u.phone || '')).toLowerCase();
   }
 
+  function makeGameUserCard(id) {
+    const li = el('li', 'card');
+    const top = el('div', 'card-top');
+    const left = el('div');
+    const name = el('div', 'name');
+    const detail = el('div', 'fine');
+    const balance = el('div', 'coins num');
+    left.append(name, detail);
+    top.append(left, balance);
+
+    const actions = el('div', 'actions');
+    const premium = btn('Premium ON/OFF', 'btn');
+    const gold = btn('Gold badge ON/OFF', 'btn ghost');
+    actions.append(premium, gold);
+    const msg = el('p', 'msg');
+    li.append(top, actions, msg);
+
+    premium.addEventListener('click', async () => {
+      premium.disabled = true;
+      try {
+        const u = users.get(id) || {};
+        await updateDoc(doc(db, 'users', id), { isPremium: !u.isPremium });
+        msg.textContent = 'Premium status updated.';
+      } catch (e) {
+        console.error(e);
+        msg.textContent = 'Update nahi hua.';
+      } finally { premium.disabled = false; }
+    });
+    gold.addEventListener('click', async () => {
+      gold.disabled = true;
+      try {
+        const u = users.get(id) || {};
+        await updateDoc(doc(db, 'users', id), { goldBadge: !u.goldBadge });
+        msg.textContent = 'Gold badge updated.';
+      } catch (e) {
+        console.error(e);
+        msg.textContent = 'Update nahi hua.';
+      } finally { gold.disabled = false; }
+    });
+
+    li._fill = (u) => {
+      name.textContent = u.name || '(naam nahi)';
+      detail.textContent = (u.phone || '') + ' · ' +
+        (u.isPremium ? 'Premium ON' : 'Premium OFF') + ' · ' +
+        (u.goldBadge ? 'Gold badge' : 'No Gold badge');
+      balance.textContent = fmt(u.coins || 0) + ' coins';
+      premium.textContent = u.isPremium ? 'Premium OFF karo' : 'Premium ON karo';
+      gold.textContent = u.goldBadge ? 'Gold badge OFF karo' : 'Gold badge ON karo';
+      li.dataset.search = ((u.name || '') + ' ' + (u.phone || '')).toLowerCase();
+    };
+    return li;
+  }
+  function applyGameUserSearch() {
+    const q = $('g-search').value.trim().toLowerCase();
+    let shown = 0;
+    gCards.forEach(card => {
+      const ok = !q || card.dataset.search.includes(q);
+      card.hidden = !ok;
+      if (ok) shown++;
+    });
+    $('g-empty').hidden = shown > 0;
+  }
+
   function syncUsers(snap) {
     const list = $('u-list');
     const docs = snap.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => ms(b.createdAt) - ms(a.createdAt));
@@ -347,6 +424,10 @@ function start() {
     });
     userCards.forEach((card, id) => { if (!seen.has(id)) { card.remove(); userCards.delete(id); } });
     applyUserSearch();
+    const gl=$('g-list'), gseen=new Set();
+    docs.forEach(u=>{let c=gCards.get(u.id);if(!c){c=makeGameUserCard(u.id);gCards.set(u.id,c);}c._fill(u);gl.appendChild(c);gseen.add(u.id);});
+    gCards.forEach((c,id)=>{if(!gseen.has(id)){c.remove();gCards.delete(id);}});
+    applyGameUserSearch();
     renderStats();
   }
 

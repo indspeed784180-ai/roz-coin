@@ -55,7 +55,7 @@
 <div id="screen-main" hidden>
   <header class="appbar">
     <div class="l"><span class="mark" aria-hidden="true">D</span><span class="t">DataDesk</span></div>
-    <span id="hdr-name" class="who"></span>
+    <span id="hdr-name" class="who"></span><span id="profile-badges" class="profile-badges"></span>
   </header>
 
   <div class="wrap">
@@ -128,6 +128,12 @@
         <div id="tiers"></div>
       </div>
 
+      <div class="panel gold-referral-panel">
+        <h3 class="display">Gold referral reward</h3>
+        <p class="sub">5 successful referrals complete karne par 50,000 main balance coins + Gold Badge. Reward sirf referral karne wale ko milega.</p>
+        <p id="gold-ref-status" class="fine"></p>
+        <button id="gold-ref-claim" type="button" class="btn gold block">Claim Gold reward</button>
+      </div>
       <div class="panel">
         <h3>How it works</h3>
         <ol class="how">
@@ -211,7 +217,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/fireba
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
   getFirestore, doc, getDoc, updateDoc, onSnapshot, collection, query, where,
-  writeBatch, serverTimestamp, increment, arrayUnion
+  writeBatch, serverTimestamp, increment, arrayUnion, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig, COIN_TO_RS } from "./firebase-config.js";
 import { makeTasks, check } from "./tasks.js";
@@ -222,7 +228,7 @@ const TASKS_PER_DAY = 20;     // firestore.rules: 20
 const DAILY_MAX = TASK_COINS * TASKS_PER_DAY;   // 300 coins = Rs 3
 const MIN_WITHDRAW = 100;     // 100 coins = Rs 1
 const QUALIFY_TASKS = 5;      // firestore.rules: 5
-const TIERS = [{ n: 10, coins: 2000 }, { n: 20, coins: 5000 }];   // firestore.rules: 10 -> 2000, 20 -> 5000
+const TIERS = [{ n: 10, coins: 2000 }, { n: 20, coins: 5000 }];   // 10 -> 2,000 coins; 20 -> 5,000 coins
 const UPI_RE = /^[a-zA-Z0-9._-]{2,64}@[a-zA-Z0-9]{2,32}$/;
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CODE_RE = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -399,7 +405,7 @@ function start() {
       const b = writeBatch(db);
       b.set(doc(db, 'users', user.uid), {
         name: name, phone: phone, coins: 0, day: '', doneIds: [], createdAt: serverTimestamp(),
-        refCode: code, referredBy: referredBy, refCount: 0, refClaimed: 0, totalTasks: 0
+        refCode: code, referredBy: referredBy, refCount: 0, refClaimed: 0, totalTasks: 0, isPremium: false, goldBadge: false, goldRewardClaimed: false
       });
       b.set(doc(db, 'refcodes', code), { uid: user.uid });
       b.set(doc(db, 'phones', phone), { uid: user.uid });
@@ -421,6 +427,7 @@ function start() {
     renderRefer();
     renderWallet();
     renderSettings();
+    renderGames();
   }
 
   function renderTasks() {
@@ -519,6 +526,10 @@ function start() {
     const claimed = profile.refClaimed || 0;
     $('r-code').textContent = profile.refCode || '------';
     $('r-count').textContent = fmt(count);
+    const goldDone = !!profile.goldRewardClaimed || !!profile.goldBadge;
+    $('gold-ref-status').textContent = goldDone ? 'Gold Badge mil chuka hai.' : (count >= 5 ? 'Reward ready: 50,000 coins + Gold Badge.' : (count + ' / 5 successful referrals'));
+    $('gold-ref-claim').disabled = goldDone || count < 5 || busy;
+    $('gold-ref-claim').textContent = goldDone ? 'Gold reward claimed' : (count >= 5 ? 'Claim 50,000 coins + Gold Badge' : '5 referrals par unlock hoga');
     const box = $('tiers');
     box.textContent = '';
     TIERS.forEach((t, idx) => {
@@ -568,12 +579,37 @@ function start() {
     } finally { busy = false; }
   }
 
+  $('gold-ref-claim').addEventListener('click', async () => {
+    if (busy || !profile || (profile.refCount || 0) < 5 || profile.goldBadge) return;
+    busy = true; $('gold-ref-claim').disabled = true;
+    try {
+      await runTransaction(db, async (tx) => {
+        const ref = doc(db, 'users', uid);
+        const snap = await tx.get(ref);
+        const data = snap.data() || {};
+        if ((data.refCount || 0) < 5 || data.goldBadge) throw new Error('not-eligible');
+        tx.update(ref, { coins: (Number(data.coins) || 0) + 50000, goldBadge: true, goldRewardClaimed: true });
+      });
+      openModal({title:'Gold reward claimed!', body:'50,000 coins main balance mein aur Gold Badge add ho gaya.', badge:'★', ok:true});
+    } catch (e) { console.error(e); openModal({title:'Reward claim nahi hua', body:'Eligibility check karke dobara try karein.'}); }
+    finally { busy = false; renderAll(); }
+  });
+
   $('r-copy').addEventListener('click', () => { if (profile) { copyText(refLink(), $('r-copy')); } });
   $('r-wa').addEventListener('click', () => {
     if (!profile) { return; }
     const msg = 'Join me on DataDesk. Complete daily data-entry tasks and earn coins. Use my referral code ' + profile.refCode + ' when you register: ' + refLink();
     window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener');
   });
+
+  /* ---------- profile badges ---------- */
+  function renderGames() {
+    if (!profile) return;
+    $('profile-badges').textContent = [
+      profile.isPremium ? 'PREMIUM' : '',
+      profile.goldBadge ? 'GOLD ★' : ''
+    ].filter(Boolean).join(' · ');
+  }
 
   /* ---------- admin settings: withdrawal on/off and popup ---------- */
   function renderSettings() {
