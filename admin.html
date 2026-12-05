@@ -360,8 +360,41 @@ function start() {
     const premium = btn('Premium ON/OFF', 'btn');
     const gold = btn('Gold badge ON/OFF', 'btn ghost');
     actions.append(premium, gold);
+    const crow = el('div', 'edit-row');
+    const cgrow = el('div', 'grow');
+    const clabel = el('label', '', 'Play chips (Games)');
+    clabel.htmlFor = 'chips-' + id;
+    const cinput = el('input');
+    cinput.id = 'chips-' + id;
+    cinput.type = 'number';
+    cinput.min = '0';
+    cinput.step = '1';
+    cinput.inputMode = 'numeric';
+    cgrow.append(clabel, cinput);
+    const csave = btn('Save chips', 'btn sm');
+    crow.append(cgrow, csave);
     const msg = el('p', 'msg');
-    li.append(top, actions, msg);
+    msg.setAttribute('role', 'status');
+    li.append(top, actions, crow, msg);
+
+    csave.addEventListener('click', async () => {
+      const n = Number(cinput.value);
+      if (cinput.value === '' || !Number.isInteger(n) || n < 0 || n > 100000000) {
+        msg.style.color = 'var(--warn)';
+        msg.textContent = 'Write 0 or a whole number.';
+        return;
+      }
+      csave.disabled = true;
+      msg.style.color = 'var(--ok)';
+      try {
+        await updateDoc(doc(db, 'users', id), { chips: n });
+        msg.textContent = 'Play chips set to ' + fmt(n) + '.';
+      } catch (e) {
+        console.error(e);
+        msg.style.color = 'var(--warn)';
+        msg.textContent = 'Save nahi hua. Try again.';
+      } finally { csave.disabled = false; }
+    });
 
     premium.addEventListener('click', async () => {
       premium.disabled = true;
@@ -390,7 +423,8 @@ function start() {
       name.textContent = u.name || '(naam nahi)';
       detail.textContent = (u.phone || '') + ' · ' +
         (u.isPremium ? 'Premium ON' : 'Premium OFF') + ' · ' +
-        (u.goldBadge ? 'Gold badge' : 'No Gold badge');
+        (u.goldBadge ? 'Gold badge' : 'No Gold badge') + ' · Chips ' + fmt(u.chips || 0);
+      if (document.activeElement !== cinput) { cinput.value = u.chips || 0; }
       balance.textContent = fmt(u.coins || 0) + ' coins';
       premium.textContent = u.isPremium ? 'Premium OFF karo' : 'Premium ON karo';
       gold.textContent = u.goldBadge ? 'Gold badge OFF karo' : 'Gold badge ON karo';
