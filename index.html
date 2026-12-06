@@ -130,17 +130,15 @@
 
       <div id="prem-panel" class="panel gold-referral-panel" hidden>
         <h3 class="display">Premium rewards</h3>
-        <p class="sub">Premium members can claim <strong>10,000 coins daily</strong> (India time).</p>
+        <p class="sub">Daily bonus: <strong>10,000 coins</strong> every day (India time).</p>
         <p id="prem-daily-note" class="fine" style="margin:6px 0 10px"></p>
         <button id="prem-daily" type="button" class="btn gold block">Claim 10,000 coins</button>
         <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
         <h3 class="display" style="font-size:16px">Premium referral reward</h3>
-        <p class="sub">After getting Premium, complete 5 successful referrals to claim 50,000 coins. If all 5 referred users also have Premium, claim an additional 100,000 coins.</p>
+        <p class="sub">Complete 5 successful referrals to get 50,000 coins and the Gold Badge.</p>
         <div class="track" style="margin:10px 0 6px"><div id="pr-fill" class="fill blue"></div></div>
         <p id="gold-ref-status" class="fine num" style="margin-bottom:10px"></p>
-        <button id="gold-ref-claim" type="button" class="btn gold block">Claim 50,000 coins</button>
-        <p id="gold-prem-status" class="fine num" style="margin:12px 0 8px"></p>
-        <button id="gold-prem-claim" type="button" class="btn gold block">Claim additional 100,000 coins</button>
+        <button id="gold-ref-claim" type="button" class="btn gold block">Claim 50,000 coins + Gold Badge</button>
       </div>
       <div id="how-panel" class="panel">
         <h3>How it works</h3>
@@ -216,7 +214,6 @@
           <button id="g-daily" type="button" class="btn gold block">Claim 500 free chips</button>
         </div>
 
-        <h3 class="display" style="text-align:center;margin:16px 0 10px">PLAY DAILY</h3>
         <div class="slot">
           <div class="reels">
             <div class="reel" id="reel0"><span>🍒</span></div>
@@ -479,7 +476,7 @@ function start() {
       const b = writeBatch(db);
       b.set(doc(db, 'users', user.uid), {
         name: name, phone: phone, coins: 0, day: '', doneIds: [], createdAt: serverTimestamp(),
-        refCode: code, referredBy: referredBy, refCount: 0, refClaimed: 0, totalTasks: 0, isPremium: false, premiumSince: null, premiumRefCount: 0, premiumGoldRefCount: 0, premiumReferralRewardClaimed: false, premiumGoldRewardClaimed: false, goldBadge: false, goldRewardClaimed: false
+        refCode: code, referredBy: referredBy, refCount: 0, refClaimed: 0, totalTasks: 0, isPremium: false, goldBadge: false, goldRewardClaimed: false
       });
       b.set(doc(db, 'refcodes', code), { uid: user.uid });
       b.set(doc(db, 'phones', phone), { uid: user.uid });
@@ -587,22 +584,9 @@ function start() {
     try {
       const ex = await getDoc(doc(db, 'referrals', uid));
       if (ex.exists()) { return; }
-      const referrerSnap = await getDoc(doc(db, 'users', profile.referredBy));
-      if (!referrerSnap.exists()) { return; }
-      const referrer = referrerSnap.data();
-      const registeredAfterPremium = referrer.isPremium === true && referrer.premiumSince && ms(profile.createdAt) > ms(referrer.premiumSince);
-      const referredIsPremium = profile.isPremium === true;
-      const changes = { refCount: increment(1) };
-      if (registeredAfterPremium) {
-        changes.premiumRefCount = increment(1);
-        if (referredIsPremium) changes.premiumGoldRefCount = increment(1);
-      }
       const b = writeBatch(db);
-      b.set(doc(db, 'referrals', uid), {
-        referrerUid: profile.referredBy, createdAt: serverTimestamp(),
-        referredCreatedAt: profile.createdAt, referredIsPremium: referredIsPremium
-      });
-      b.update(doc(db, 'users', profile.referredBy), changes);
+      b.set(doc(db, 'referrals', uid), { referrerUid: profile.referredBy, createdAt: serverTimestamp() });
+      b.update(doc(db, 'users', profile.referredBy), { refCount: increment(1) });
       await b.commit();
     } catch (e) { console.error(e); }
   }
@@ -615,32 +599,21 @@ function start() {
     $('r-code').textContent = profile.refCode || '------';
     $('r-count').textContent = fmt(count);
     const prem = profile.isPremium === true;
-    $('prem-panel').hidden = false;
-    $('tiers-panel').hidden = false;
-    $('how-panel').hidden = false;
-
-    const postPremium = Number(profile.premiumRefCount || 0);
-    const premiumReferred = Number(profile.premiumGoldRefCount || 0);
-    const basicClaimed = profile.premiumReferralRewardClaimed === true;
-    const extraClaimed = profile.premiumGoldRewardClaimed === true;
-    $('pr-fill').style.width = (Math.min(postPremium, 5) / 5 * 100) + '%';
-    $('gold-ref-status').textContent = prem
-      ? (postPremium + ' of 5 successful referrals registered after Premium')
-      : 'Locked — Premium Badge required. Referrals count after your Premium Badge is activated.';
-    $('gold-ref-claim').disabled = !prem || basicClaimed || postPremium < 5 || busy;
-    $('gold-ref-claim').textContent = basicClaimed ? '50,000 coins claimed' : (postPremium >= 5 && prem ? 'Claim 50,000 coins' : 'Unlocks after 5 referrals');
-
-    $('gold-prem-status').textContent = prem
-      ? (premiumReferred + ' of 5 post-Premium referrals also have Premium Badge')
-      : 'Premium Badge required.';
-    $('gold-prem-claim').disabled = !prem || extraClaimed || premiumReferred < 5 || busy;
-    $('gold-prem-claim').textContent = extraClaimed ? 'Additional 100,000 coins claimed' : (premiumReferred >= 5 && prem ? 'Claim additional 100,000 coins' : 'Unlocks when all 5 referrals have Premium');
-
-    const took = profile.premDay === dayKey();
-    $('prem-daily').disabled = !prem || took || busy;
-    $('prem-daily').textContent = took ? 'Claimed today' : (prem ? 'Claim ' + fmt(PREM_DAILY) + ' coins' : 'Premium Badge required');
-    $('prem-daily-note').textContent = !prem ? 'Locked — only Premium Badge members can claim this daily bonus.' : (took ? 'Come back tomorrow for your next 10,000 coins.' : 'Your daily bonus is ready.');
-
+    const goldDone = !!profile.goldRewardClaimed || !!profile.goldBadge;
+    $('prem-panel').hidden = !prem;
+    $('tiers-panel').hidden = prem;
+    $('how-panel').hidden = prem;
+    if (prem) {
+      const c5 = Math.min(count, 5);
+      $('pr-fill').style.width = (c5 / 5 * 100) + '%';
+      $('gold-ref-status').textContent = goldDone ? 'Gold Badge unlocked. Reward claimed.' : (c5 + ' of 5 successful referrals');
+      $('gold-ref-claim').disabled = goldDone || count < 5 || busy;
+      $('gold-ref-claim').textContent = goldDone ? 'Reward claimed' : (count >= 5 ? 'Claim 50,000 coins + Gold Badge' : 'Unlocks at 5 referrals');
+      const took = profile.premDay === dayKey();
+      $('prem-daily').disabled = took || busy;
+      $('prem-daily').textContent = took ? 'Claimed today' : 'Claim ' + fmt(PREM_DAILY) + ' coins';
+      $('prem-daily-note').textContent = took ? 'Come back tomorrow for your next 10,000 coins.' : 'Your daily bonus is ready.';
+    }
     const box = $('tiers');
     box.textContent = '';
     TIERS.forEach((t, idx) => {
@@ -691,34 +664,18 @@ function start() {
   }
 
   $('gold-ref-claim').addEventListener('click', async () => {
-    if (busy || !profile || profile.isPremium !== true || (profile.premiumRefCount || 0) < 5 || profile.premiumReferralRewardClaimed) return;
+    if (busy || !profile || profile.isPremium !== true || (profile.refCount || 0) < 5 || profile.goldBadge || profile.goldRewardClaimed) return;
     busy = true; $('gold-ref-claim').disabled = true;
     try {
       await runTransaction(db, async (tx) => {
         const ref = doc(db, 'users', uid);
         const snap = await tx.get(ref);
         const data = snap.data() || {};
-        if (data.isPremium !== true || (data.premiumRefCount || 0) < 5 || data.premiumReferralRewardClaimed) throw new Error('not-eligible');
-        tx.update(ref, { coins: (Number(data.coins) || 0) + 50000, premiumReferralRewardClaimed: true });
+        if (data.isPremium !== true || (data.refCount || 0) < 5 || data.goldBadge || data.goldRewardClaimed) throw new Error('not-eligible');
+        tx.update(ref, { coins: (Number(data.coins) || 0) + 50000, goldBadge: true, goldRewardClaimed: true });
       });
-      openModal({ title: 'Referral reward claimed', body: '50,000 coins were added to your balance.', badge: '✓', ok: true });
+      openModal({ title: 'Gold reward claimed', body: '50,000 coins were added to your balance and your Gold Badge is active.', badge: '★', ok: true });
     } catch (e) { console.error(e); openModal({ title: 'Could not claim', body: 'The reward could not be added right now. Check your internet connection and try again.' }); }
-    finally { busy = false; renderAll(); }
-  });
-
-  $('gold-prem-claim').addEventListener('click', async () => {
-    if (busy || !profile || profile.isPremium !== true || (profile.premiumGoldRefCount || 0) < 5 || profile.premiumGoldRewardClaimed) return;
-    busy = true; $('gold-prem-claim').disabled = true;
-    try {
-      await runTransaction(db, async (tx) => {
-        const ref = doc(db, 'users', uid);
-        const snap = await tx.get(ref);
-        const data = snap.data() || {};
-        if (data.isPremium !== true || (data.premiumGoldRefCount || 0) < 5 || data.premiumGoldRewardClaimed) throw new Error('not-eligible');
-        tx.update(ref, { coins: (Number(data.coins) || 0) + 100000, premiumGoldRewardClaimed: true });
-      });
-      openModal({ title: 'Additional reward claimed', body: '100,000 coins were added to your balance.', badge: '✓', ok: true });
-    } catch (e) { console.error(e); openModal({ title: 'Could not claim', body: 'The additional reward could not be added right now. Check your internet connection and try again.' }); }
     finally { busy = false; renderAll(); }
   });
 
@@ -912,18 +869,11 @@ function start() {
   }
 
   /* ---------- admin settings: withdrawal on/off and popup ---------- */
-  function withdrawalEligibility() {
-    if (!profile || profile.isPremium !== true || profile.goldBadge === true) return { ok: true, message: '' };
-    const n = Number(profile.premiumGoldRefCount || 0);
-    return n >= 3 ? { ok: true, message: '' } : { ok: false, message: 'Withdrawal Locked — Complete 3 successful referrals who have Premium Badge to unlock withdrawals. Progress: ' + n + '/3.' };
-  }
   function renderSettings() {
-    const adminOpen = settings.withdrawalsOpen !== false;
-    const eligibility = withdrawalEligibility();
-    const open = adminOpen && eligibility.ok;
+    const open = settings.withdrawalsOpen !== false;
     const note = $('w-closed');
     note.hidden = open;
-    note.textContent = open ? '' : (!adminOpen ? (settings.withdrawalsMessage || 'Withdrawals are temporarily closed. Please check again later.') : eligibility.message);
+    note.textContent = open ? '' : (settings.withdrawalsMessage || 'Withdrawals are temporarily closed. Please check again later.');
     $('w-btn').disabled = !open || busy;
     const pop = settings.popup;
     if (pop && pop.id && profile && popupShown !== pop.id) {
@@ -966,9 +916,8 @@ function start() {
     if (busy || !profile) { return; }
     const msg = $('w-msg');
     msg.textContent = '';
-    const eligibility = withdrawalEligibility();
-    if (settings.withdrawalsOpen === false || !eligibility.ok) {
-      openModal({ title: 'Withdrawals are locked', body: settings.withdrawalsOpen === false ? (settings.withdrawalsMessage || 'Withdrawals are temporarily closed. Please check again later.') : eligibility.message });
+    if (settings.withdrawalsOpen === false) {
+      openModal({ title: 'Withdrawals are closed', body: settings.withdrawalsMessage || 'Withdrawals are temporarily closed. Please check again later.' });
       return;
     }
     const upi = $('upi').value.trim();
@@ -1001,7 +950,7 @@ function start() {
       msg.textContent = 'The request could not be sent. Check your internet connection and try again.';
     } finally {
       busy = false;
-      $('w-btn').disabled = settings.withdrawalsOpen === false || !withdrawalEligibility().ok;
+      $('w-btn').disabled = settings.withdrawalsOpen === false;
     }
   });
 
