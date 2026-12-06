@@ -168,7 +168,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
-  getFirestore, collection, doc, onSnapshot, updateDoc, runTransaction, increment, serverTimestamp, setDoc, addDoc, deleteDoc
+  getFirestore, collection, doc, getDoc, onSnapshot, updateDoc, runTransaction, increment, serverTimestamp, setDoc, addDoc, deleteDoc
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig, COIN_TO_RS } from "./firebase-config.js";
 
@@ -338,7 +338,7 @@ function start() {
   function fillUserCard(card, u) {
     card.querySelector('.name').textContent = u.name || '(naam nahi)';
     card.querySelector('.phone').textContent = u.phone + (u.createdAt ? ' · ' + when(u.createdAt) : '');
-    card.querySelector('.meta').textContent = 'Code ' + (u.refCode || '-') + ' · Referrals ' + (u.refCount || 0) + ' (claimed ' + (u.refClaimed || 0) + ') · Post-Premium refs ' + (u.premiumRefCount || 0) + ' · Premium referrals ' + (u.premiumGoldRefCount || 0) + ' · Tasks done ' + (u.totalTasks || 0) + (u.referredBy ? ' · Joined by referral' : '');
+    card.querySelector('.meta').textContent = 'Code ' + (u.refCode || '-') + ' · Referrals ' + (u.refCount || 0) + ' (claimed ' + (u.refClaimed || 0) + ') · Tasks done ' + (u.totalTasks || 0) + (u.referredBy ? ' · Joined by referral' : '');
     card.querySelector('.c-val').textContent = fmt(u.coins) + ' coin';
     card.querySelector('.c-rs').textContent = '≈ ₹' + ((u.coins || 0) * COIN_TO_RS).toFixed(2);
     const input = card.querySelector('input');
@@ -398,14 +398,28 @@ function start() {
 
     premium.addEventListener('click', async () => {
       premium.disabled = true;
+      msg.style.color = 'var(--ok)';
+      msg.textContent = 'Premium status update ho raha hai...';
       try {
-        const u = users.get(id) || {};
-        await updateDoc(doc(db, 'users', id), u.isPremium ? { isPremium: false, premiumSince: null } : { isPremium: true, premiumSince: serverTimestamp() });
-        msg.textContent = 'Premium status updated.';
+        // Snapshot ke purane data par depend na karke latest Firestore value read karein.
+        const userRef = doc(db, 'users', id);
+        const latest = await getDoc(userRef);
+        if (!latest.exists()) throw new Error('USER_DOCUMENT_NOT_FOUND');
+        const currentPremium = latest.data().isPremium === true;
+        await updateDoc(userRef, { isPremium: !currentPremium });
+        msg.style.color = 'var(--ok)';
+        msg.textContent = !currentPremium
+          ? 'Premium ON ho gaya.'
+          : 'Premium OFF ho gaya.';
       } catch (e) {
-        console.error(e);
-        msg.textContent = 'Update nahi hua.';
-      } finally { premium.disabled = false; }
+        console.error('Premium update error:', e);
+        msg.style.color = 'var(--warn)';
+        const code = e && e.code ? e.code : 'unknown';
+        const detail = e && e.message ? e.message : 'Unknown error';
+        msg.textContent = 'Premium update failed: ' + code + ' — ' + detail;
+      } finally {
+        premium.disabled = false;
+      }
     });
     gold.addEventListener('click', async () => {
       gold.disabled = true;
@@ -438,288 +452,3 @@ function start() {
     gCards.forEach(card => {
       const ok = !q || card.dataset.search.includes(q);
       card.hidden = !ok;
-      if (ok) shown++;
-    });
-    $('g-empty').hidden = shown > 0;
-  }
-
-  function syncUsers(snap) {
-    const list = $('u-list');
-    const docs = snap.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => ms(b.createdAt) - ms(a.createdAt));
-    users.clear();
-    docs.forEach((u) => users.set(u.id, u));
-    const seen = new Set();
-    docs.forEach((u, idx) => {
-      let card = userCards.get(u.id);
-      if (!card) { card = makeUserCard(u.id); userCards.set(u.id, card); }
-      fillUserCard(card, u);
-      if (list.children[idx] !== card) { list.insertBefore(card, list.children[idx] || null); }
-      seen.add(u.id);
-    });
-    userCards.forEach((card, id) => { if (!seen.has(id)) { card.remove(); userCards.delete(id); } });
-    applyUserSearch();
-    const gl=$('g-list'), gseen=new Set();
-    docs.forEach(u=>{let c=gCards.get(u.id);if(!c){c=makeGameUserCard(u.id);gCards.set(u.id,c);}c._fill(u);gl.appendChild(c);gseen.add(u.id);});
-    gCards.forEach((c,id)=>{if(!gseen.has(id)){c.remove();gCards.delete(id);}});
-    applyGameUserSearch();
-    renderStats();
-  }
-
-  function applyUserSearch() {
-    const q = $('u-search').value.trim().toLowerCase();
-    let shown = 0;
-    userCards.forEach((card) => {
-      const ok = !q || card.dataset.search.indexOf(q) !== -1;
-      card.hidden = !ok;
-      if (ok) { shown += 1; }
-    });
-    $('u-empty').hidden = shown > 0;
-  }
-
-  /* ---------- popups and settings ---------- */
-  let settings = {};
-  const banners = new Map();
-
-  function syncSettings(snap) {
-    settings = snap.exists() ? snap.data() : {};
-    const open = settings.withdrawalsOpen !== false;
-    const st = $('wd-state');
-    st.textContent = open ? 'Withdrawals are OPEN. Users can send withdrawal requests.' : 'Withdrawals are CLOSED. Users cannot send withdrawal requests.';
-    st.style.color = open ? 'var(--ok)' : 'var(--warn)';
-    st.style.fontWeight = '600';
-    $('wd-toggle').textContent = open ? 'Close withdrawals' : 'Open withdrawals';
-    $('wd-toggle').className = open ? 'btn ghost' : 'btn';
-    if (document.activeElement !== $('wd-msg')) { $('wd-msg').value = settings.withdrawalsMessage || ''; }
-    const pop = settings.popup;
-    $('pp-live').textContent = pop && pop.id ? 'Live on the app now: ' + (pop.title || '(no title)') : 'No popup is live on the app.';
-    renderBanners();
-  }
-
-  async function saveSettings(patchData, note, okText) {
-    note.style.color = 'var(--ok)';
-    note.textContent = 'Saving...';
-    try {
-      await setDoc(doc(db, 'settings', 'app'), Object.assign({ updatedAt: serverTimestamp() }, patchData), { merge: true });
-      note.textContent = okText;
-      return true;
-    } catch (ex) {
-      console.error(ex);
-      note.style.color = 'var(--warn)';
-      note.textContent = 'Could not save. Try again.';
-      return false;
-    }
-  }
-
-  $('wd-toggle').addEventListener('click', async () => {
-    const open = settings.withdrawalsOpen !== false;
-    $('wd-toggle').disabled = true;
-    await saveSettings({ withdrawalsOpen: !open, withdrawalsMessage: $('wd-msg').value.trim() }, $('wd-note'), open ? 'Withdrawals closed.' : 'Withdrawals opened.');
-    $('wd-toggle').disabled = false;
-  });
-  $('wd-save').addEventListener('click', async () => {
-    $('wd-save').disabled = true;
-    await saveSettings({ withdrawalsMessage: $('wd-msg').value.trim() }, $('wd-note'), 'Message saved.');
-    $('wd-save').disabled = false;
-  });
-
-  $('pp-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const title = $('pp-title').value.trim();
-    const message = $('pp-msg').value.trim();
-    const err = $('pp-err');
-    if (!title || !message) { err.style.color = 'var(--warn)'; err.textContent = 'Write both a title and a message.'; return; }
-    err.textContent = '';
-    try {
-      await addDoc(collection(db, 'banners'), { title: title, message: message, createdAt: serverTimestamp() });
-      $('pp-title').value = '';
-      $('pp-msg').value = '';
-      err.style.color = 'var(--ok)';
-      err.textContent = 'Popup saved. Press "Show on app" below to publish it.';
-    } catch (ex) {
-      console.error(ex);
-      err.style.color = 'var(--warn)';
-      err.textContent = 'Could not save the popup. Try again.';
-    }
-  });
-
-  function syncBanners(snap) {
-    banners.clear();
-    snap.docs.forEach((d) => banners.set(d.id, Object.assign({ id: d.id }, d.data())));
-    renderBanners();
-  }
-
-  function renderBanners() {
-    const list = $('pp-list');
-    list.textContent = '';
-    const arr = Array.from(banners.values()).sort((a, b) => ms(b.createdAt) - ms(a.createdAt));
-    $('pp-empty').hidden = arr.length > 0;
-    const liveId = settings.popup && settings.popup.bannerId;
-    arr.forEach((b) => {
-      const li = el('li', 'card');
-      const top = el('div', 'card-top');
-      const left = el('div');
-      left.append(el('div', 'name', b.title), el('div', 'fine', b.message), el('div', 'fine', when(b.createdAt)));
-      top.append(left);
-      if (b.id === liveId) { top.append(el('span', 'chip done', 'Live')); }
-      const actions = el('div', 'actions');
-      const msg = el('p', 'msg');
-      msg.setAttribute('role', 'status');
-      const show = el('button', 'btn', b.id === liveId ? 'Show again to everyone' : 'Show on app');
-      show.type = 'button';
-      show.addEventListener('click', async () => {
-        show.disabled = true;
-        await saveSettings({ popup: { id: String(Date.now()), bannerId: b.id, title: b.title, message: b.message } }, msg, 'Live on the app now.');
-        show.disabled = false;
-      });
-      actions.append(show);
-      if (b.id === liveId) {
-        const hide = el('button', 'btn ghost', 'Hide from app');
-        hide.type = 'button';
-        hide.addEventListener('click', async () => {
-          hide.disabled = true;
-          await saveSettings({ popup: null }, msg, 'Hidden from the app.');
-          hide.disabled = false;
-        });
-        actions.append(hide);
-      }
-      const del = el('button', 'btn ghost', 'Delete');
-      del.type = 'button';
-      let armed = false;
-      del.addEventListener('click', async () => {
-        if (!armed) {
-          armed = true;
-          del.textContent = 'Tap again to delete';
-          setTimeout(() => { armed = false; del.textContent = 'Delete'; }, 4000);
-          return;
-        }
-        del.disabled = true;
-        try { await deleteDoc(doc(db, 'banners', b.id)); }
-        catch (ex) { console.error(ex); msg.style.color = 'var(--warn)'; msg.textContent = 'Could not delete. Try again.'; del.disabled = false; }
-      });
-      actions.append(del);
-      li.append(top, actions, msg);
-      list.appendChild(li);
-    });
-  }
-
-  /* ---------- withdrawals ---------- */
-  const STATUS_TEXT = { pending: 'Pending', done: 'Done', cancelled: 'Cancel' };
-
-  function makeWCard() {
-    const li = el('li', 'card');
-    const top = el('div', 'card-top');
-    const left = el('div');
-    left.append(el('div', 'name'), el('div', 'fine phone'), el('div', 'upi'), el('div', 'fine when'));
-    const right = el('div', 'coins num');
-    right.append(el('span', 'c-val'), el('small', 'c-rs'), el('span', 'chip'));
-    top.append(left, right);
-    const actions = el('div', 'actions');
-    const msg = el('p', 'msg');
-    msg.setAttribute('role', 'status');
-    li.append(top, actions, msg);
-    return li;
-  }
-
-  function fillWCard(card, id, w) {
-    card.querySelector('.name').textContent = w.name || '(naam nahi)';
-    card.querySelector('.phone').textContent = w.phone || '';
-    card.querySelector('.upi').textContent = 'UPI: ' + (w.upi || '-');
-    card.querySelector('.when').textContent = when(w.createdAt);
-    card.querySelector('.c-val').textContent = fmt(w.coins) + ' coin';
-    card.querySelector('.c-rs').textContent = '₹' + ((w.coins || 0) * COIN_TO_RS).toFixed(2);
-    const chip = card.querySelector('.chip');
-    chip.className = 'chip ' + w.status;
-    chip.textContent = STATUS_TEXT[w.status] || w.status;
-    card.dataset.status = w.status;
-    if (card.dataset.built !== w.status) {
-      card.dataset.built = w.status;
-      buildActions(card, id);
-    }
-  }
-
-  function btn(text, cls) {
-    const b = el('button', cls, text);
-    b.type = 'button';
-    return b;
-  }
-
-  function buildActions(card, id) {
-    const box = card.querySelector('.actions');
-    box.textContent = '';
-    const w = wds.get(id);
-    if (!w || w.status !== 'pending') { return; }
-    const done = btn('Done mark karo', 'btn');
-    const cancel = btn('Cancel karo', 'btn ghost');
-    done.addEventListener('click', () => askConfirm(card, id, 'done'));
-    cancel.addEventListener('click', () => askConfirm(card, id, 'cancelled'));
-    box.append(done, cancel);
-  }
-
-  function askConfirm(card, id, kind) {
-    const box = card.querySelector('.actions');
-    box.textContent = '';
-    const q = el('p', 'ask', kind === 'done'
-      ? 'Have you sent the payment to this UPI ID? Mark as Done.'
-      : 'Request cancel karein? Coin user ko wapas mil jayenge.');
-    const yes = btn('Haan', 'btn');
-    const no = btn('Nahi', 'btn ghost');
-    yes.addEventListener('click', () => resolveWithdrawal(card, id, kind));
-    no.addEventListener('click', () => buildActions(card, id));
-    box.append(q, yes, no);
-  }
-
-  async function resolveWithdrawal(card, id, kind) {
-    const msg = card.querySelector('.msg');
-    card.querySelector('.actions').textContent = '';
-    msg.style.color = 'var(--ok)';
-    msg.textContent = 'Ho raha hai...';
-    try {
-      await runTransaction(db, async (tx) => {
-        const wref = doc(db, 'withdrawals', id);
-        const s = await tx.get(wref);
-        if (!s.exists() || s.data().status !== 'pending') { throw new Error('already'); }
-        tx.update(wref, { status: kind, updatedAt: serverTimestamp() });
-        if (kind === 'cancelled') {
-          tx.update(doc(db, 'users', s.data().uid), { coins: increment(s.data().coins) });
-        }
-      });
-      msg.textContent = kind === 'done' ? 'Done mark ho gaya.' : 'Cancel ho gaya, coin wapas kar diye.';
-    } catch (ex) {
-      console.error(ex);
-      msg.style.color = 'var(--warn)';
-      msg.textContent = ex.message === 'already' ? 'Ye request pehle hi process ho chuki hai.' : 'Nahi ho paya. Dobara koshish karein.';
-      buildActions(card, id);
-    }
-  }
-
-  function syncWithdrawals(snap) {
-    const list = $('w-list');
-    const docs = snap.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => ms(b.createdAt) - ms(a.createdAt));
-    wds.clear();
-    docs.forEach((w) => wds.set(w.id, w));
-    const seen = new Set();
-    docs.forEach((w, idx) => {
-      let card = wCards.get(w.id);
-      if (!card) { card = makeWCard(); wCards.set(w.id, card); }
-      fillWCard(card, w.id, w);
-      if (list.children[idx] !== card) { list.insertBefore(card, list.children[idx] || null); }
-      seen.add(w.id);
-    });
-    wCards.forEach((card, id) => { if (!seen.has(id)) { card.remove(); wCards.delete(id); } });
-    applyWFilter();
-    renderStats();
-  }
-
-  function applyWFilter() {
-    let shown = 0;
-    wCards.forEach((card) => {
-      const ok = filter === 'all' || card.dataset.status === filter;
-      card.hidden = !ok;
-      if (ok) { shown += 1; }
-    });
-    $('w-empty').hidden = shown > 0;
-  }
-}
-</script>
-</body>
-</html>
