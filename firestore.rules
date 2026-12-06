@@ -1,0 +1,244 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && request.auth.token.get('email', '') == 'indspeed784180@gmail.com';
+    }
+
+    // India Standard Time (UTC+05:30), formatted like index.html dayKey().
+    function istTime() {
+      return request.time + duration.time(5, 30, 0, 0);
+    }
+
+    function istDay() {
+      return string(istTime().year()) + '-' + string(istTime().month()) + '-' + string(istTime().day());
+    }
+
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function validTaskUpdate() {
+      let old = resource.data;
+      let next = request.resource.data;
+      return next.diff(old).affectedKeys().hasOnly(['coins', 'totalTasks', 'day', 'doneIds'])
+        && next.coins == old.coins + 15
+        && next.totalTasks == old.totalTasks + 1
+        && next.day == istDay()
+        && next.doneIds is list
+        && next.doneIds.size() <= 20
+        && old.doneIds is list
+        && (
+          (old.day == next.day
+            && old.doneIds.size() < 20
+            && next.doneIds.size() == old.doneIds.size() + 1
+            && next.doneIds.hasAll(old.doneIds)
+            && next.doneIds[old.doneIds.size()] == old.doneIds.size())
+          ||
+          (old.day != next.day && next.doneIds.size() == 1
+            && next.doneIds[0] == 0)
+        );
+    }
+
+    function validReferralClaim() {
+      let old = resource.data;
+      let next = request.resource.data;
+      return next.diff(old).affectedKeys().hasOnly(['coins', 'refClaimed'])
+        && (
+          (next.refClaimed == 10 && old.refClaimed < 10
+            && old.refCount >= 10 && next.coins == old.coins + 2000)
+          ||
+          (next.refClaimed == 20 && old.refClaimed == 10
+            && old.refCount >= 20 && next.coins == old.coins + 5000)
+        );
+    }
+
+    function validGoldReferralClaim() {
+      let old = resource.data;
+      let next = request.resource.data;
+      return next.diff(old).affectedKeys().hasOnly(['coins', 'goldBadge', 'goldRewardClaimed'])
+        && old.refCount >= 5
+        && old.get('isPremium', false) == true
+        && old.get('goldRewardClaimed', false) == false
+        && old.get('goldBadge', false) == false
+        && next.coins == old.coins + 50000
+        && next.goldBadge == true
+        && next.goldRewardClaimed == true;
+    }
+
+    function validReferralCountUpdate(uid) {
+      let referralPath = /databases/$(database)/documents/referrals/$(request.auth.uid);
+      return existsAfter(referralPath)
+        && !exists(referralPath)
+        && getAfter(referralPath).data.referrerUid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['refCount'])
+        && request.resource.data.refCount == resource.data.refCount + 1;
+    }
+
+    match /users/{uid} {
+      allow get: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow list: if isAdmin();
+
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly([
+          'name', 'phone', 'coins', 'day', 'doneIds', 'createdAt',
+          'refCode', 'referredBy', 'refCount', 'refClaimed', 'totalTasks',
+          'isPremium', 'goldBadge', 'goldRewardClaimed'
+        ])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 40
+        && request.resource.data.phone is string
+        && request.resource.data.phone.matches('^[6-9][0-9]{9}$')
+        && request.resource.data.coins == 0
+        && request.resource.data.day == ''
+        && request.resource.data.doneIds is list
+        && request.resource.data.doneIds.size() == 0
+        && request.resource.data.refCode is string
+        && request.resource.data.refCode.matches('^[A-HJ-NP-Z2-9]{6}$')
+        && request.resource.data.referredBy is string
+        && request.resource.data.refCount == 0
+        && request.resource.data.refClaimed == 0
+        && request.resource.data.totalTasks == 0
+        && request.resource.data.isPremium == false
+        && request.resource.data.goldBadge == false
+        && request.resource.data.goldRewardClaimed == false
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if (
+        isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['coins'])
+        && request.resource.data.coins is int
+        && request.resource.data.coins >= 0
+      ) || (
+        isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isPremium'])
+        && request.resource.data.isPremium is bool
+      ) || (
+        isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['goldBadge'])
+        && request.resource.data.goldBadge is bool
+      ) || (
+        signedIn() && request.auth.uid == uid
+        && (validTaskUpdate() || validReferralClaim() || validGoldReferralClaim()
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['coins'])
+            && request.resource.data.coins == 0
+            && resource.data.coins >= 100))
+      ) || (
+        signedIn() && validReferralCountUpdate(uid)
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    // Referral codes are readable by signed-in clients for registration lookup.
+    // A new code must be created in the same batch as its owner's user document.
+    match /refcodes/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && getAfter(userPath(request.auth.uid)).data.refCode == code;
+      allow update, delete: if false;
+    }
+
+    // Phone uniqueness lookup: exact get is allowed, enumeration is not.
+    match /phones/{phone} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && phone.matches('^[6-9][0-9]{9}$')
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && getAfter(userPath(request.auth.uid)).data.phone == phone;
+      allow update, delete: if false;
+    }
+
+    match /referrals/{referredUid} {
+      allow get: if isAdmin() || (signedIn() && request.auth.uid == referredUid);
+      allow list: if isAdmin();
+      allow create: if signedIn()
+        && request.auth.uid == referredUid
+        && request.resource.data.keys().hasOnly(['referrerUid', 'createdAt'])
+        && request.resource.data.referrerUid is string
+        && request.resource.data.referrerUid != referredUid
+        && get(userPath(referredUid)).data.referredBy == request.resource.data.referrerUid
+        && get(userPath(referredUid)).data.totalTasks >= 5
+        && get(userPath(request.resource.data.referrerUid)).data.refCount is int
+        && getAfter(userPath(request.resource.data.referrerUid)).data.refCount
+          == get(userPath(request.resource.data.referrerUid)).data.refCount + 1
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // App settings: signed-in users can read; only admin can change them.
+    match /settings/{settingsId} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly([
+          'withdrawalsOpen', 'withdrawalsMessage', 'popup', 'updatedAt'
+        ])
+        && (!('withdrawalsOpen' in request.resource.data) || request.resource.data.withdrawalsOpen is bool)
+        && (!('withdrawalsMessage' in request.resource.data) || request.resource.data.withdrawalsMessage is string)
+        && (!('popup' in request.resource.data) || request.resource.data.popup == null
+          || (request.resource.data.popup is map
+            && request.resource.data.popup.keys().hasOnly(['id', 'bannerId', 'title', 'message'])
+            && request.resource.data.popup.id is string
+            && request.resource.data.popup.bannerId is string
+            && request.resource.data.popup.title is string
+            && request.resource.data.popup.message is string));
+      allow delete: if false;
+    }
+
+    // Popup/banner content: signed-in users can read; only admin can create/delete.
+    match /banners/{bannerId} {
+      allow get, list: if signedIn();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['title', 'message', 'createdAt'])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    match /withdrawals/{withdrawalId} {
+      allow get, list: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+
+      allow create: if signedIn()
+        && get(/databases/$(database)/documents/settings/app).data.get('withdrawalsOpen', true) == true
+        && request.resource.data.keys().hasOnly([
+          'uid', 'name', 'phone', 'upi', 'coins', 'status', 'createdAt'
+        ])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.coins is int
+        && request.resource.data.coins >= 100
+        && request.resource.data.upi is string
+        && request.resource.data.upi.matches('^[a-zA-Z0-9._-]{2,64}@[a-zA-Z0-9]{2,32}$')
+        && request.resource.data.name == get(userPath(request.auth.uid)).data.name
+        && request.resource.data.phone == get(userPath(request.auth.uid)).data.phone
+        && request.resource.data.coins == get(userPath(request.auth.uid)).data.coins
+        && getAfter(userPath(request.auth.uid)).data.coins == 0
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if isAdmin()
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.status in ['done', 'cancelled']
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+  }
+}
