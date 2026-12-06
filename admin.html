@@ -338,7 +338,7 @@ function start() {
   function fillUserCard(card, u) {
     card.querySelector('.name').textContent = u.name || '(naam nahi)';
     card.querySelector('.phone').textContent = u.phone + (u.createdAt ? ' · ' + when(u.createdAt) : '');
-    card.querySelector('.meta').textContent = 'Code ' + (u.refCode || '-') + ' · Referrals ' + (u.refCount || 0) + ' (claimed ' + (u.refClaimed || 0) + ') · Tasks done ' + (u.totalTasks || 0) + (u.referredBy ? ' · Joined by referral' : '');
+    card.querySelector('.meta').textContent = 'Code ' + (u.refCode || '-') + ' · Referrals ' + (u.refCount || 0) + ' (claimed ' + (u.refClaimed || 0) + ') · Post-Premium refs ' + (u.premiumRefCount || 0) + ' · Premium referrals ' + (u.premiumGoldRefCount || 0) + ' · Tasks done ' + (u.totalTasks || 0) + (u.referredBy ? ' · Joined by referral' : '');
     card.querySelector('.c-val').textContent = fmt(u.coins) + ' coin';
     card.querySelector('.c-rs').textContent = '≈ ₹' + ((u.coins || 0) * COIN_TO_RS).toFixed(2);
     const input = card.querySelector('input');
@@ -400,7 +400,7 @@ function start() {
       premium.disabled = true;
       try {
         const u = users.get(id) || {};
-        await updateDoc(doc(db, 'users', id), { isPremium: !u.isPremium });
+        await updateDoc(doc(db, 'users', id), u.isPremium ? { isPremium: false, premiumSince: null } : { isPremium: true, premiumSince: serverTimestamp() });
         msg.textContent = 'Premium status updated.';
       } catch (e) {
         console.error(e);
