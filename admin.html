@@ -392,7 +392,7 @@ function start() {
       } catch (e) {
         console.error(e);
         msg.style.color = 'var(--warn)';
-        msg.textContent = 'Save nahi hua. Try again.';
+        msg.textContent = 'Save nahi hua: ' + (e && (e.code || e.message) || 'unknown error');
       } finally { csave.disabled = false; }
     });
 
@@ -400,11 +400,15 @@ function start() {
       premium.disabled = true;
       try {
         const u = users.get(id) || {};
-        await updateDoc(doc(db, 'users', id), { isPremium: !u.isPremium });
-        msg.textContent = 'Premium status updated.';
+        const next = !u.isPremium;
+        const patch = next ? { isPremium: true, premiumSince: serverTimestamp() } : { isPremium: false };
+        await updateDoc(doc(db, 'users', id), patch);
+        msg.style.color = 'var(--ok)';
+        msg.textContent = next ? 'Premium ON kar diya.' : 'Premium OFF kar diya.';
       } catch (e) {
         console.error(e);
-        msg.textContent = 'Update nahi hua.';
+        msg.style.color = 'var(--warn)';
+        msg.textContent = 'Premium update nahi hua: ' + (e && (e.code || e.message) || 'unknown error');
       } finally { premium.disabled = false; }
     });
     gold.addEventListener('click', async () => {
@@ -412,10 +416,12 @@ function start() {
       try {
         const u = users.get(id) || {};
         await updateDoc(doc(db, 'users', id), { goldBadge: !u.goldBadge });
+        msg.style.color = 'var(--ok)';
         msg.textContent = 'Gold badge updated.';
       } catch (e) {
         console.error(e);
-        msg.textContent = 'Update nahi hua.';
+        msg.style.color = 'var(--warn)';
+        msg.textContent = 'Gold update nahi hua: ' + (e && (e.code || e.message) || 'unknown error');
       } finally { gold.disabled = false; }
     });
 
@@ -423,7 +429,9 @@ function start() {
       name.textContent = u.name || '(naam nahi)';
       detail.textContent = (u.phone || '') + ' · ' +
         (u.isPremium ? 'Premium ON' : 'Premium OFF') + ' · ' +
-        (u.goldBadge ? 'Gold badge' : 'No Gold badge') + ' · Chips ' + fmt(u.chips || 0);
+        (u.goldBadge ? 'Gold badge' : 'No Gold badge') + ' · Chips ' + fmt(u.chips || 0) +
+        ' · Premium refs ' + (u.premRefCount || 0) + ' (premium friends ' + (u.premRefPremCount || 0) + ')' +
+        (u.isPremium && !u.premiumSince ? ' · Premium refer ke liye OFF karke dobara ON karein' : '');
       if (document.activeElement !== cinput) { cinput.value = u.chips || 0; }
       balance.textContent = fmt(u.coins || 0) + ' coins';
       premium.textContent = u.isPremium ? 'Premium OFF karo' : 'Premium ON karo';
