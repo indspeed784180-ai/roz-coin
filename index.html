@@ -120,7 +120,7 @@
         </div>
       </div>
 
-      <div id="tiers-panel" class="panel">
+      <div class="panel">
         <div class="top" style="margin-bottom:12px">
           <h3 class="display">Referral rewards</h3>
           <span class="fine">Successful referrals: <strong id="r-count" class="num">0</strong></span>
@@ -128,19 +128,13 @@
         <div id="tiers"></div>
       </div>
 
-      <div id="prem-panel" class="panel gold-referral-panel" hidden>
-        <h3 class="display">Premium rewards</h3>
-        <p class="sub">Daily bonus: <strong>10,000 coins</strong> every day (India time).</p>
-        <p id="prem-daily-note" class="fine" style="margin:6px 0 10px"></p>
-        <button id="prem-daily" type="button" class="btn gold block">Claim 10,000 coins</button>
-        <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
-        <h3 class="display" style="font-size:16px">Premium referral reward</h3>
-        <p class="sub">Complete 5 successful referrals to get 50,000 coins and the Gold Badge.</p>
-        <div class="track" style="margin:10px 0 6px"><div id="pr-fill" class="fill blue"></div></div>
-        <p id="gold-ref-status" class="fine num" style="margin-bottom:10px"></p>
-        <button id="gold-ref-claim" type="button" class="btn gold block">Claim 50,000 coins + Gold Badge</button>
+      <div class="panel gold-referral-panel">
+        <h3 class="display">Gold referral reward</h3>
+        <p class="sub">5 successful referrals complete karne par 50,000 main balance coins + Gold Badge. Reward sirf referral karne wale ko milega.</p>
+        <p id="gold-ref-status" class="fine"></p>
+        <button id="gold-ref-claim" type="button" class="btn gold block">Claim Gold reward</button>
       </div>
-      <div id="how-panel" class="panel">
+      <div class="panel">
         <h3>How it works</h3>
         <ol class="how">
           <li>Share your code or link with a friend.</li>
@@ -162,20 +156,13 @@
             <div class="rs num js-rs"></div>
           </div>
         </div>
-        <div class="rate">100 coins = ₹1. Minimum withdrawal: 100 coins. Withdraw any amount you want.</div>
+        <div class="rate">100 coins = ₹1. Minimum withdrawal: 100 coins.</div>
       </div>
 
       <div class="panel">
         <h3 class="display">Withdraw to UPI</h3>
-        <p class="sub" style="margin-bottom:14px">Choose how many coins to withdraw. Minimum 100 coins. The rest stays in your balance.</p>
-        <p class="rate-line num">Exchange rate: 100 coins = ₹1<br>1,000 coins = ₹10 · 10,000 coins = ₹100</p>
-        <label for="w-amt">Coins to withdraw</label>
-        <input id="w-amt" type="text" inputmode="numeric" autocomplete="off" placeholder="Minimum 100 coins">
-        <div class="amt-row">
-          <span id="w-conv" class="num">You will receive: ₹0.00</span>
-          <button id="w-all" type="button" class="btn ghost sm">Withdraw all</button>
-        </div>
-        <label for="upi" style="margin-top:12px">UPI ID</label>
+        <p class="sub" style="margin-bottom:14px">You can request a withdrawal any day. Minimum withdrawal: 100 coins.</p>
+        <label for="upi">UPI ID</label>
         <input id="upi" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="name@bank">
         <p id="w-closed" class="notice" hidden></p>
         <button id="w-btn" type="button" class="btn gold block" style="margin-top:12px">Withdraw</button>
@@ -190,56 +177,6 @@
       </div>
     </section>
 
-    <!-- Games (Premium only) -->
-    <section id="tab-games" class="wrap" hidden>
-      <div id="games-lock" class="panel">
-        <h3 class="display">Games are for Premium members</h3>
-        <p class="sub">Slots with free daily play chips, sound effects and more. Premium Badge is given by the admin. Contact support to ask about it.</p>
-      </div>
-      <div id="games-play" class="wrap" hidden>
-        <div class="balance">
-          <div class="row">
-            <span class="coin" aria-hidden="true">&#9670;</span>
-            <div>
-              <div class="label">Play chips</div>
-              <div id="g-chips" class="big display num">0</div>
-            </div>
-          </div>
-          <div class="rate">Play chips are for fun only. They cannot be exchanged for coins or money.</div>
-        </div>
-
-        <div class="panel">
-          <h3 class="display">Daily free chips</h3>
-          <p id="g-daily-note" class="sub" style="margin-bottom:12px"></p>
-          <button id="g-daily" type="button" class="btn gold block">Claim 500 free chips</button>
-        </div>
-
-        <div class="slot">
-          <div class="reels">
-            <div class="reel" id="reel0"><span>🍒</span></div>
-            <div class="reel" id="reel1"><span>🔔</span></div>
-            <div class="reel" id="reel2"><span>💎</span></div>
-          </div>
-          <p id="g-result" class="result" role="status" aria-live="polite"></p>
-          <div id="g-bets" class="bets" role="group" aria-label="Bet amount"></div>
-          <button id="g-spin" type="button" class="btn gold block">Spin</button>
-          <button id="g-sound" type="button" class="btn ghost sm">Sound: On</button>
-        </div>
-
-        <details class="panel">
-          <summary>Pay table</summary>
-          <ul id="g-pay" class="wlist"></ul>
-          <p class="fine" style="margin-top:10px">Every spin is random and independent. Past results do not change the next spin.</p>
-        </details>
-
-        <div class="panel">
-          <h3 class="display" style="margin-bottom:10px">Last spins</h3>
-          <p id="g-hist-empty" class="sub">No spins yet.</p>
-          <ul id="g-hist" class="wlist"></ul>
-        </div>
-      </div>
-    </section>
-
   </div>
 
   <nav class="tabbar" aria-label="Main">
@@ -251,10 +188,6 @@
       <button type="button" class="tab" role="tab" data-tab="refer" aria-selected="false">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M21 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         Refer
-      </button>
-      <button type="button" class="tab" role="tab" data-tab="games" aria-selected="false">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M8 10v4M6 12h4"/><circle cx="16" cy="11" r="1"/><circle cx="18" cy="13" r="1"/></svg>
-        Games
       </button>
       <button type="button" class="tab" role="tab" data-tab="wallet" aria-selected="false">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7H5a2 2 0 0 1 0-4h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h15V7"/><circle cx="16.5" cy="14" r="1.2"/></svg>
@@ -288,16 +221,12 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig, COIN_TO_RS } from "./firebase-config.js";
 import { makeTasks, check } from "./tasks.js";
-import { SYMBOLS, spin, multiplier, PAIR_PAY, sound, sfx } from "./game.js";
 
 const $ = (id) => document.getElementById(id);
 const TASK_COINS = 15;        // firestore.rules: 15
 const TASKS_PER_DAY = 20;     // firestore.rules: 20
 const DAILY_MAX = TASK_COINS * TASKS_PER_DAY;   // 300 coins = Rs 3
 const MIN_WITHDRAW = 100;     // 100 coins = Rs 1
-const CHIP_BETS = [5, 10, 15, 20, 50, 100];
-const DAILY_CHIPS = 500;      // firestore.rules: 500 play chips a day
-const PREM_DAILY = 10000;     // firestore.rules: 10,000 coins a day for Premium
 const QUALIFY_TASKS = 5;      // firestore.rules: 5
 const TIERS = [{ n: 10, coins: 2000 }, { n: 20, coins: 5000 }];   // 10 -> 2,000 coins; 20 -> 5,000 coins
 const UPI_RE = /^[a-zA-Z0-9._-]{2,64}@[a-zA-Z0-9]{2,32}$/;
@@ -324,7 +253,7 @@ function showScreen(name) {
 let tab = 'tasks';
 function setTab(name) {
   tab = name;
-  ['tasks', 'refer', 'games', 'wallet'].forEach((t) => { $('tab-' + t).hidden = t !== name; });
+  ['tasks', 'refer', 'wallet'].forEach((t) => { $('tab-' + t).hidden = t !== name; });
   document.querySelectorAll('.tab').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === name ? 'true' : 'false'));
   window.scrollTo(0, 0);
 }
@@ -499,7 +428,6 @@ function start() {
     renderWallet();
     renderSettings();
     renderGames();
-    renderPlay();
   }
 
   function renderTasks() {
@@ -598,22 +526,11 @@ function start() {
     const claimed = profile.refClaimed || 0;
     $('r-code').textContent = profile.refCode || '------';
     $('r-count').textContent = fmt(count);
-    const prem = profile.isPremium === true;
     const goldDone = !!profile.goldRewardClaimed || !!profile.goldBadge;
-    $('prem-panel').hidden = !prem;
-    $('tiers-panel').hidden = prem;
-    $('how-panel').hidden = prem;
-    if (prem) {
-      const c5 = Math.min(count, 5);
-      $('pr-fill').style.width = (c5 / 5 * 100) + '%';
-      $('gold-ref-status').textContent = goldDone ? 'Gold Badge unlocked. Reward claimed.' : (c5 + ' of 5 successful referrals');
-      $('gold-ref-claim').disabled = goldDone || count < 5 || busy;
-      $('gold-ref-claim').textContent = goldDone ? 'Reward claimed' : (count >= 5 ? 'Claim 50,000 coins + Gold Badge' : 'Unlocks at 5 referrals');
-      const took = profile.premDay === dayKey();
-      $('prem-daily').disabled = took || busy;
-      $('prem-daily').textContent = took ? 'Claimed today' : 'Claim ' + fmt(PREM_DAILY) + ' coins';
-      $('prem-daily-note').textContent = took ? 'Come back tomorrow for your next 10,000 coins.' : 'Your daily bonus is ready.';
-    }
+    const premiumEligible = profile.isPremium === true;
+    $('gold-ref-status').textContent = goldDone ? 'Gold Badge mil chuka hai.' : (!premiumEligible ? 'Yeh reward sirf Premium Badge wale users ke liye hai.' : (count >= 5 ? 'Reward ready: 50,000 coins + Gold Badge.' : (count + ' / 5 successful referrals')));
+    $('gold-ref-claim').disabled = goldDone || !premiumEligible || count < 5 || busy;
+    $('gold-ref-claim').textContent = goldDone ? 'Gold reward claimed' : (!premiumEligible ? 'Premium Badge required' : (count >= 5 ? 'Claim 50,000 coins + Gold Badge' : '5 referrals par unlock hoga'));
     const box = $('tiers');
     box.textContent = '';
     TIERS.forEach((t, idx) => {
@@ -674,8 +591,8 @@ function start() {
         if (data.isPremium !== true || (data.refCount || 0) < 5 || data.goldBadge || data.goldRewardClaimed) throw new Error('not-eligible');
         tx.update(ref, { coins: (Number(data.coins) || 0) + 50000, goldBadge: true, goldRewardClaimed: true });
       });
-      openModal({ title: 'Gold reward claimed', body: '50,000 coins were added to your balance and your Gold Badge is active.', badge: '★', ok: true });
-    } catch (e) { console.error(e); openModal({ title: 'Could not claim', body: 'The reward could not be added right now. Check your internet connection and try again.' }); }
+      openModal({title:'Gold reward claimed!', body:'50,000 coins main balance mein aur Gold Badge add ho gaya.', badge:'★', ok:true});
+    } catch (e) { console.error(e); openModal({title:'Reward claim nahi hua', body:'Eligibility check karke dobara try karein.'}); }
     finally { busy = false; renderAll(); }
   });
 
@@ -685,179 +602,6 @@ function start() {
     const msg = 'Join me on DataDesk. Complete daily data-entry tasks and earn coins. Use my referral code ' + profile.refCode + ' when you register: ' + refLink();
     window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener');
   });
-
-  $('prem-daily').addEventListener('click', async () => {
-    if (busy || !profile || profile.isPremium !== true || profile.premDay === dayKey()) { return; }
-    busy = true;
-    $('prem-daily').disabled = true;
-    try {
-      await updateDoc(doc(db, 'users', uid), { coins: increment(PREM_DAILY), premDay: dayKey() });
-      openModal({ title: 'Daily bonus added', body: fmt(PREM_DAILY) + ' coins have been added to your balance.', sub: 'Come back tomorrow for the next one.', badge: '✓', ok: true });
-    } catch (ex) {
-      console.error(ex);
-      openModal({ title: 'Could not claim', body: 'The bonus could not be added right now.', sub: 'Check your internet connection and try again.' });
-    } finally { busy = false; renderAll(); }
-  });
-
-  /* ---------- games (Premium only, play chips) ---------- */
-  let bet = 10;
-  let spinning = false;
-  let history = [];
-  sound.load();
-
-  function buildGameStatic() {
-    const bets = $('g-bets');
-    CHIP_BETS.forEach((v) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'btn sm';
-      b.dataset.bet = String(v);
-      b.textContent = String(v);
-      b.addEventListener('click', () => { if (!spinning) { bet = v; sfx.click(); renderPlay(); } });
-      bets.appendChild(b);
-    });
-    const pay = $('g-pay');
-    SYMBOLS.slice().reverse().forEach((s) => {
-      const li = document.createElement('li');
-      const l = document.createElement('span');
-      l.textContent = s.ch + ' ' + s.ch + ' ' + s.ch + '  ' + s.name;
-      const r = document.createElement('strong');
-      r.className = 'num';
-      r.textContent = s.pay3 + 'x';
-      li.append(l, r);
-      pay.appendChild(li);
-    });
-    const two = document.createElement('li');
-    const l2 = document.createElement('span');
-    l2.textContent = 'Any two matching symbols';
-    const r2 = document.createElement('strong');
-    r2.textContent = 'Bet returned';
-    two.append(l2, r2);
-    pay.appendChild(two);
-  }
-  buildGameStatic();
-
-  function renderPlay() {
-    if (!profile) { return; }
-    const prem = profile.isPremium === true;
-    $('games-lock').hidden = prem;
-    $('games-play').hidden = !prem;
-    if (!prem) { return; }
-    const chips = profile.chips || 0;
-    if (!spinning) { $('g-chips').textContent = fmt(chips); }
-    const claimedToday = profile.chipsDay === dayKey();
-    $('g-daily').disabled = claimedToday || busy;
-    $('g-daily').textContent = claimedToday ? 'Claimed today' : 'Claim ' + fmt(DAILY_CHIPS) + ' free chips';
-    $('g-daily-note').textContent = claimedToday ? 'Come back tomorrow for your next free chips.' : 'Premium members get ' + fmt(DAILY_CHIPS) + ' free play chips every day.';
-    if (!spinning && bet > chips) {
-      const fit = CHIP_BETS.filter((v) => v <= chips);
-      if (fit.length) { bet = fit[fit.length - 1]; }
-    }
-    $('g-bets').querySelectorAll('button').forEach((b) => {
-      const v = Number(b.dataset.bet);
-      b.setAttribute('aria-pressed', v === bet ? 'true' : 'false');
-      b.disabled = spinning || v > chips;
-    });
-    $('g-spin').disabled = spinning || chips < bet;
-    $('g-spin').textContent = chips < CHIP_BETS[0] ? 'Not enough chips' : 'Spin (' + bet + ' chips)';
-    $('g-sound').textContent = 'Sound: ' + (sound.on ? 'On' : 'Off');
-  }
-
-  function renderHistory() {
-    $('g-hist-empty').hidden = history.length > 0;
-    const ul = $('g-hist');
-    ul.textContent = '';
-    history.forEach((h) => {
-      const li = document.createElement('li');
-      const l = document.createElement('span');
-      l.textContent = h.syms + '  Bet ' + h.bet;
-      const r = document.createElement('strong');
-      r.className = 'num';
-      r.textContent = (h.net > 0 ? '+' : '') + h.net + ' chips';
-      r.style.color = h.net > 0 ? 'var(--ok)' : (h.net < 0 ? 'var(--warn)' : 'var(--muted)');
-      li.append(l, r);
-      ul.appendChild(li);
-    });
-  }
-
-  const sleep = (t) => new Promise((r) => setTimeout(r, t));
-
-  async function doSpin() {
-    if (spinning || busy || !profile || profile.isPremium !== true) { return; }
-    const res = $('g-result');
-    if ((profile.chips || 0) < bet) { res.textContent = 'Not enough chips for this bet. Choose a smaller bet.'; return; }
-    spinning = true;
-    busy = true;
-    renderPlay();
-    sfx.click();
-    const reels = [0, 1, 2].map((i) => $('reel' + i));
-    reels.forEach((r) => { r.classList.remove('win'); r.classList.add('spinning'); });
-    res.textContent = '';
-    const out = spin();
-    const mult = multiplier(out);
-    const net = bet * mult - bet;
-    const t0 = Date.now();
-    const iv = setInterval(() => {
-      reels.forEach((r) => { r.firstChild.textContent = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)].ch; });
-      sfx.tick();
-    }, 90);
-    let ok = true;
-    try {
-      if (net !== 0) { await updateDoc(doc(db, 'users', uid), { chips: increment(net) }); }
-    } catch (ex) { console.error(ex); ok = false; }
-    const wait = 1100 - (Date.now() - t0);
-    if (wait > 0) { await sleep(wait); }
-    clearInterval(iv);
-    if (!ok) {
-      reels.forEach((r) => r.classList.remove('spinning'));
-      res.textContent = 'Could not play. Check your internet connection and try again.';
-      spinning = false;
-      busy = false;
-      renderPlay();
-      return;
-    }
-    for (let i = 0; i < 3; i++) {
-      reels[i].firstChild.textContent = SYMBOLS[out[i]].ch;
-      reels[i].classList.remove('spinning');
-      sfx.stop();
-      if (i < 2) { await sleep(350); }
-    }
-    if (mult > 0) { reels.forEach((r) => r.classList.add('win')); }
-    if (mult > PAIR_PAY) {
-      res.textContent = 'You won ' + fmt(bet * mult) + ' chips!';
-      sfx.win(mult >= 25);
-    } else if (mult === PAIR_PAY) {
-      res.textContent = 'Two symbols match. Your bet is returned.';
-      sfx.win(false);
-    } else {
-      res.textContent = 'No win this time.';
-      sfx.lose();
-    }
-    history.unshift({ syms: out.map((i) => SYMBOLS[i].ch).join(' '), bet: bet, net: net });
-    history = history.slice(0, 10);
-    spinning = false;
-    busy = false;
-    renderPlay();
-    renderHistory();
-  }
-  $('g-spin').addEventListener('click', doSpin);
-
-  $('g-daily').addEventListener('click', async () => {
-    if (busy || !profile || profile.isPremium !== true || profile.chipsDay === dayKey()) { return; }
-    busy = true;
-    $('g-daily').disabled = true;
-    try {
-      await updateDoc(doc(db, 'users', uid), { chips: increment(DAILY_CHIPS), chipsDay: dayKey() });
-      sfx.win(false);
-    } catch (ex) {
-      console.error(ex);
-      $('g-daily-note').textContent = 'Could not claim. Check your internet connection and try again.';
-    } finally {
-      busy = false;
-      if (profile) { renderPlay(); }
-    }
-  });
-  $('g-sound').addEventListener('click', () => { sound.set(!sound.on); sfx.click(); renderPlay(); });
 
   /* ---------- profile badges ---------- */
   function renderGames() {
@@ -921,27 +665,23 @@ function start() {
       return;
     }
     const upi = $('upi').value.trim();
-    const amt = readAmt();
-    if (!amt) { msg.textContent = 'Enter how many coins you want to withdraw.'; $('w-amt').focus(); return; }
-    if (amt < MIN_WITHDRAW) { msg.textContent = 'The minimum withdrawal is ' + MIN_WITHDRAW + ' coins (₹1).'; $('w-amt').focus(); return; }
-    if (amt > (profile.coins || 0)) { msg.textContent = 'You only have ' + fmt(profile.coins) + ' coins available.'; $('w-amt').focus(); return; }
     if (!UPI_RE.test(upi)) { msg.textContent = 'Enter a valid UPI ID, for example name@bank.'; $('upi').focus(); return; }
+    if (profile.coins < MIN_WITHDRAW) { msg.textContent = 'The minimum withdrawal is ' + MIN_WITHDRAW + ' coins (₹1).'; return; }
     busy = true;
     $('w-btn').disabled = true;
+    const coins = profile.coins;
     try {
       const b = writeBatch(db);
       b.set(doc(collection(db, 'withdrawals')), {
         uid: uid, name: profile.name, phone: profile.phone, upi: upi,
-        coins: amt, status: 'pending', createdAt: serverTimestamp()
+        coins: coins, status: 'pending', createdAt: serverTimestamp()
       });
-      b.update(doc(db, 'users', uid), { coins: increment(-amt) });
+      b.update(doc(db, 'users', uid), { coins: 0 });
       await b.commit();
       try { localStorage.setItem('datadesk.upi', upi); } catch (e) {}
-      $('w-amt').value = '';
-      updateConv();
       openModal({
         title: 'Request submitted',
-        body: 'Your withdrawal of ' + fmt(amt) + ' coins (₹' + rs(amt) + ') to ' + upi + ' has been received.',
+        body: 'Your withdrawal of ' + fmt(coins) + ' coins (₹' + rs(coins) + ') to ' + upi + ' has been received.',
         sub: 'Payments are sent to your UPI ID after verification. You can track the status under Withdrawal history.',
         badge: '✓', ok: true
       });
@@ -952,22 +692,6 @@ function start() {
       busy = false;
       $('w-btn').disabled = settings.withdrawalsOpen === false;
     }
-  });
-
-  function readAmt() {
-    const t = $('w-amt').value.replace(/\D/g, '');
-    return t ? Number(t) : 0;
-  }
-  function updateConv() { $('w-conv').textContent = 'You will receive: ₹' + rs(readAmt()); }
-  $('w-amt').addEventListener('input', () => {
-    const t = $('w-amt').value.replace(/\D/g, '').slice(0, 9);
-    $('w-amt').value = t ? Number(t).toLocaleString('en-IN') : '';
-    updateConv();
-  });
-  $('w-all').addEventListener('click', () => {
-    if (!profile) { return; }
-    $('w-amt').value = profile.coins ? Number(profile.coins).toLocaleString('en-IN') : '';
-    updateConv();
   });
 
   document.addEventListener('visibilitychange', () => { if (!document.hidden && profile) { renderAll(); } });
