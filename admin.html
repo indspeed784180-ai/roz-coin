@@ -168,7 +168,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
-  getFirestore, collection, doc, onSnapshot, updateDoc, runTransaction, increment, serverTimestamp, setDoc, addDoc, deleteDoc, writeBatch
+  getFirestore, collection, doc, onSnapshot, updateDoc, runTransaction, increment, serverTimestamp, setDoc, addDoc, deleteDoc
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig, COIN_TO_RS } from "./firebase-config.js";
 
@@ -338,7 +338,7 @@ function start() {
   function fillUserCard(card, u) {
     card.querySelector('.name').textContent = u.name || '(naam nahi)';
     card.querySelector('.phone').textContent = u.phone + (u.createdAt ? ' · ' + when(u.createdAt) : '');
-    card.querySelector('.meta').textContent = 'Code ' + (u.refCode || '-') + ' · Referrals ' + (u.refCount || 0) + ' (claimed ' + (u.refClaimed || 0) + ') · Premium referrals ' + (u.premiumRefCount || 0) + ' · Tasks done ' + (u.totalTasks || 0) + (u.referredBy ? ' · Joined by referral' : '');
+    card.querySelector('.meta').textContent = 'Code ' + (u.refCode || '-') + ' · Referrals ' + (u.refCount || 0) + ' (claimed ' + (u.refClaimed || 0) + ') · Tasks done ' + (u.totalTasks || 0) + (u.referredBy ? ' · Joined by referral' : '');
     card.querySelector('.c-val').textContent = fmt(u.coins) + ' coin';
     card.querySelector('.c-rs').textContent = '≈ ₹' + ((u.coins || 0) * COIN_TO_RS).toFixed(2);
     const input = card.querySelector('input');
@@ -400,20 +400,8 @@ function start() {
       premium.disabled = true;
       try {
         const u = users.get(id) || {};
-        const turningOn = !u.isPremium;
-        const batch = writeBatch(db);
-        batch.update(doc(db, 'users', id), {
-          isPremium: turningOn,
-          premiumActivatedAt: turningOn ? serverTimestamp() : (u.premiumActivatedAt || null)
-        });
-        if (u.refCode) {
-          batch.update(doc(db, 'refcodes', u.refCode), {
-            premiumEligible: turningOn,
-            premiumActivatedAt: turningOn ? serverTimestamp() : (u.premiumActivatedAt || null)
-          });
-        }
-        await batch.commit();
-        msg.textContent = turningOn ? 'Premium ON. New Premium referrals can now count.' : 'Premium OFF.';
+        await updateDoc(doc(db, 'users', id), { isPremium: !u.isPremium });
+        msg.textContent = 'Premium status updated.';
       } catch (e) {
         console.error(e);
         msg.textContent = 'Update nahi hua.';
@@ -434,7 +422,7 @@ function start() {
     li._fill = (u) => {
       name.textContent = u.name || '(naam nahi)';
       detail.textContent = (u.phone || '') + ' · ' +
-        (u.isPremium ? 'Premium ON' : 'Premium OFF') + ' · Premium referrals ' + fmt(u.premiumRefCount || 0) + ' · ' +
+        (u.isPremium ? 'Premium ON' : 'Premium OFF') + ' · ' +
         (u.goldBadge ? 'Gold badge' : 'No Gold badge') + ' · Chips ' + fmt(u.chips || 0);
       if (document.activeElement !== cinput) { cinput.value = u.chips || 0; }
       balance.textContent = fmt(u.coins || 0) + ' coins';

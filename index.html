@@ -134,18 +134,6 @@
         <p id="gold-ref-status" class="fine"></p>
         <button id="gold-ref-claim" type="button" class="btn gold block">Claim Gold reward</button>
       </div>
-      <div class="panel premium-referral-panel">
-        <h3 class="display">Premium Referral Rewards</h3>
-        <p class="sub">Premium Badge active hone ke baad share kiye gaye naye referrals hi yahan count honge. Referral tab successful hoga jab naya user 5 tasks complete karega.</p>
-        <div class="top" style="margin-top:12px">
-          <span class="fine">Successful Premium referrals</span>
-          <strong id="premium-ref-count" class="num">0 / 5</strong>
-        </div>
-        <div class="track" style="margin-top:8px"><div id="premium-ref-bar" class="fill" style="width:0%"></div></div>
-        <p id="premium-ref-status" class="notice" style="margin-top:12px">Premium Badge required to start Premium referrals.</p>
-        <button id="premium-ref-share" type="button" class="btn block" disabled>Premium Badge Required</button>
-        <p class="fine" style="margin-top:10px">5 successful Premium referrals par refer karne wale Premium user ko 1,00,000 coins automatically milenge. Referred user ko 50,000 coins milenge; agar referred user ke paas bhi Premium Badge hai, toh 1,00,000 coins milenge.</p>
-      </div>
       <div class="panel">
         <h3>How it works</h3>
         <ol class="how">
@@ -401,14 +389,10 @@ function start() {
       const taken = await getDoc(doc(db, 'phones', phone));
       if (taken.exists()) { err.textContent = 'This mobile number is already registered. If you lost access to your account, contact support.'; return; }
       let referredBy = '';
-      let referralCodeUsed = '';
-      let premiumRefAtSignup = false;
       if (refIn) {
         const rc = await getDoc(doc(db, 'refcodes', refIn));
         if (!rc.exists()) { err.textContent = 'This referral code was not found. Check the code or leave it empty.'; return; }
         referredBy = rc.data().uid;
-        referralCodeUsed = refIn;
-        premiumRefAtSignup = rc.data().premiumEligible === true;
         if (referredBy === user.uid) { err.textContent = 'You cannot use your own referral code.'; return; }
       }
       let code = '';
@@ -421,12 +405,9 @@ function start() {
       const b = writeBatch(db);
       b.set(doc(db, 'users', user.uid), {
         name: name, phone: phone, coins: 0, day: '', doneIds: [], createdAt: serverTimestamp(),
-        refCode: code, referredBy: referredBy, referralCodeUsed: referralCodeUsed,
-        premiumRefAtSignup: premiumRefAtSignup, referralRewardClaimed: false,
-        refCount: 0, refClaimed: 0, premiumRefCount: 0, premiumFiveRewardClaimed: false,
-        totalTasks: 0, isPremium: false, premiumActivatedAt: null, goldBadge: false, goldRewardClaimed: false
+        refCode: code, referredBy: referredBy, refCount: 0, refClaimed: 0, totalTasks: 0, isPremium: false, goldBadge: false, goldRewardClaimed: false
       });
-      b.set(doc(db, 'refcodes', code), { uid: user.uid, premiumEligible: false, premiumActivatedAt: null });
+      b.set(doc(db, 'refcodes', code), { uid: user.uid });
       b.set(doc(db, 'phones', phone), { uid: user.uid });
       await b.commit();
     } catch (ex) {
@@ -529,47 +510,13 @@ function start() {
     if (qualifyChecked || !profile || !profile.referredBy || (profile.totalTasks || 0) < QUALIFY_TASKS) { return; }
     qualifyChecked = true;
     try {
-      const referralRef = doc(db, 'referrals', uid);
-      const referrerRef = doc(db, 'users', profile.referredBy);
-      const referredRef = doc(db, 'users', uid);
-      await runTransaction(db, async (tx) => {
-        const existing = await tx.get(referralRef);
-        if (existing.exists()) return;
-        const referrerSnap = await tx.get(referrerRef);
-        const referredSnap = await tx.get(referredRef);
-        if (!referrerSnap.exists() || !referredSnap.exists()) throw new Error('referral-profile-missing');
-        const referrer = referrerSnap.data();
-        const referred = referredSnap.data();
-        const premiumReferral = referred.premiumRefAtSignup === true;
-        const rewardCoins = premiumReferral ? (referred.isPremium === true ? 100000 : 50000) : 0;
-        tx.set(referralRef, {
-          referrerUid: profile.referredBy,
-          createdAt: serverTimestamp(),
-          premiumReferral: premiumReferral,
-          rewardCoins: rewardCoins
-        });
-        if (premiumReferral) {
-          const nextPremiumCount = (Number(referrer.premiumRefCount) || 0) + 1;
-          const referrerUpdate = {
-            refCount: (Number(referrer.refCount) || 0) + 1,
-            premiumRefCount: nextPremiumCount
-          };
-          if (nextPremiumCount >= 5 && !referrer.premiumFiveRewardClaimed) {
-            referrerUpdate.coins = (Number(referrer.coins) || 0) + 100000;
-            referrerUpdate.premiumFiveRewardClaimed = true;
-          }
-          tx.update(referrerRef, referrerUpdate);
-          if (rewardCoins > 0 && !referred.referralRewardClaimed) {
-            tx.update(referredRef, {
-              coins: (Number(referred.coins) || 0) + rewardCoins,
-              referralRewardClaimed: true
-            });
-          }
-        } else {
-          tx.update(referrerRef, { refCount: (Number(referrer.refCount) || 0) + 1 });
-        }
-      });
-    } catch (e) { console.error(e); qualifyChecked = false; }
+      const ex = await getDoc(doc(db, 'referrals', uid));
+      if (ex.exists()) { return; }
+      const b = writeBatch(db);
+      b.set(doc(db, 'referrals', uid), { referrerUid: profile.referredBy, createdAt: serverTimestamp() });
+      b.update(doc(db, 'users', profile.referredBy), { refCount: increment(1) });
+      await b.commit();
+    } catch (e) { console.error(e); }
   }
 
   function refLink() { return location.origin + location.pathname + '?ref=' + (profile.refCode || ''); }
@@ -584,16 +531,6 @@ function start() {
     $('gold-ref-status').textContent = goldDone ? 'Gold Badge mil chuka hai.' : (!premiumEligible ? 'Yeh reward sirf Premium Badge wale users ke liye hai.' : (count >= 5 ? 'Reward ready: 50,000 coins + Gold Badge.' : (count + ' / 5 successful referrals')));
     $('gold-ref-claim').disabled = goldDone || !premiumEligible || count < 5 || busy;
     $('gold-ref-claim').textContent = goldDone ? 'Gold reward claimed' : (!premiumEligible ? 'Premium Badge required' : (count >= 5 ? 'Claim 50,000 coins + Gold Badge' : '5 referrals par unlock hoga'));
-    const premiumCount = Number(profile.premiumRefCount || 0);
-    $('premium-ref-count').textContent = fmt(premiumCount) + ' / 5';
-    $('premium-ref-bar').style.width = (Math.min(premiumCount, 5) / 5 * 100) + '%';
-    const premiumShare = $('premium-ref-share');
-    premiumShare.disabled = !premiumEligible;
-    premiumShare.textContent = premiumEligible ? 'Share Premium Referral Link' : 'Premium Badge Required';
-    const premiumStatus = $('premium-ref-status');
-    if (!premiumEligible) premiumStatus.textContent = 'Premium Badge required. Premium Badge activate hone ke baad ke naye referrals hi count honge.';
-    else if (profile.premiumFiveRewardClaimed) premiumStatus.textContent = 'Congratulations! 1,00,000 coins ka 5-referral reward aapke balance mein credit ho chuka hai.';
-    else premiumStatus.textContent = Math.max(0, 5 - premiumCount) + ' aur successful Premium referrals par 1,00,000 coins automatically credit honge.';
     const box = $('tiers');
     box.textContent = '';
     TIERS.forEach((t, idx) => {
@@ -660,11 +597,6 @@ function start() {
   });
 
   $('r-copy').addEventListener('click', () => { if (profile) { copyText(refLink(), $('r-copy')); } });
-  $('premium-ref-share').addEventListener('click', () => {
-    if (!profile || profile.isPremium !== true) return;
-    const msg = 'Join DataDesk using my Premium referral link: ' + refLink() + '. Premium referral reward eligibility applies only to new registrations made while my Premium Badge is active.';
-    window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener');
-  });
   $('r-wa').addEventListener('click', () => {
     if (!profile) { return; }
     const msg = 'Join me on DataDesk. Complete daily data-entry tasks and earn coins. Use my referral code ' + profile.refCode + ' when you register: ' + refLink();
@@ -681,26 +613,11 @@ function start() {
   }
 
   /* ---------- admin settings: withdrawal on/off and popup ---------- */
-  function withdrawalEligibility() {
-    if (!profile) return { open: false, message: 'Loading withdrawal eligibility...' };
-    const premium = profile.isPremium === true;
-    const gold = profile.goldBadge === true;
-    if (!premium && !gold) return { open: true, message: '' };
-    if (premium && gold) return { open: true, message: '' };
-    if (gold && !premium) return { open: false, message: 'Premium Badge Required to Unlock Withdrawals.' };
-    const n = Number(profile.premiumRefCount || 0);
-    return n >= 3
-      ? { open: true, message: '' }
-      : { open: false, message: 'Complete ' + (3 - n) + ' more successful Premium referrals to unlock withdrawals. (3 required)' };
-  }
-
   function renderSettings() {
-    const eligibility = withdrawalEligibility();
-    const adminOpen = settings.withdrawalsOpen !== false;
-    const open = eligibility.open && adminOpen;
+    const open = settings.withdrawalsOpen !== false;
     const note = $('w-closed');
     note.hidden = open;
-    note.textContent = open ? '' : (!adminOpen ? (settings.withdrawalsMessage || 'Withdrawals are temporarily closed by admin.') : eligibility.message);
+    note.textContent = open ? '' : (settings.withdrawalsMessage || 'Withdrawals are temporarily closed. Please check again later.');
     $('w-btn').disabled = !open || busy;
     const pop = settings.popup;
     if (pop && pop.id && profile && popupShown !== pop.id) {
@@ -743,10 +660,8 @@ function start() {
     if (busy || !profile) { return; }
     const msg = $('w-msg');
     msg.textContent = '';
-    const eligibility = withdrawalEligibility();
-    if (!eligibility.open || settings.withdrawalsOpen === false) {
-      const reason = settings.withdrawalsOpen === false ? (settings.withdrawalsMessage || 'Withdrawals are temporarily closed by admin.') : eligibility.message;
-      openModal({ title: 'Withdrawal Locked', body: reason });
+    if (settings.withdrawalsOpen === false) {
+      openModal({ title: 'Withdrawals are closed', body: settings.withdrawalsMessage || 'Withdrawals are temporarily closed. Please check again later.' });
       return;
     }
     const upi = $('upi').value.trim();
@@ -775,7 +690,7 @@ function start() {
       msg.textContent = 'The request could not be sent. Check your internet connection and try again.';
     } finally {
       busy = false;
-      $('w-btn').disabled = !withdrawalEligibility().open || settings.withdrawalsOpen === false;
+      $('w-btn').disabled = settings.withdrawalsOpen === false;
     }
   });
 
