@@ -13,6 +13,12 @@
   .dots { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0 8px; }
   .dots span { width: 28px; height: 28px; border-radius: 50%; border: 2.5px solid var(--line); display: grid; place-items: center; font-size: 15px; font-weight: 800; color: var(--accent-ink); }
   .dots span.on { background: var(--ok); border-color: var(--ok); }
+  .tg-card { background: rgba(245, 166, 35, .15); border: 2px solid #F5A623; border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
+  .tg-card[hidden] { display: none; }
+  .tg-title { font-weight: 700; font-size: 16px; margin-bottom: 6px; }
+  .tg-text { margin: 0 0 12px; line-height: 1.5; }
+  .tg-user { font-weight: 700; color: inherit; text-decoration: underline; }
+  .tg-btn { display: block; box-sizing: border-box; width: 100%; margin: 0; text-align: center; text-decoration: none; }
 </style>
 </head>
 <body>
@@ -112,6 +118,11 @@
 
     <!-- Refer -->
     <section id="tab-refer" class="wrap" hidden>
+      <div id="tg-card" class="tg-card">
+        <div class="tg-title">★ Get a Premium Badge</div>
+        <p class="tg-text">To turn on your Premium Badge, message <a class="tg-user" href="https://t.me/Rozcoin79?text=Hi" target="_blank" rel="noopener">@Rozcoin79</a> on Telegram and send "Hi".</p>
+        <a class="btn block tg-btn" href="https://t.me/Rozcoin79?text=Hi" target="_blank" rel="noopener">Open @Rozcoin79 on Telegram</a>
+      </div>
       <div class="panel">
         <h3 class="display">Refer and earn</h3>
         <p class="sub">Share your code with friends. A referral counts when your friend registers with your code and completes 5 tasks.</p>
@@ -650,6 +661,7 @@ function start() {
     st.textContent = profile.goldBadge ? 'Gold member' : (prem ? 'Premium member' : 'Not Premium');
     st.className = 'chip ' + (prem ? 'done' : 'cancelled');
     $('prem-lock').hidden = prem;
+    $('tg-card').hidden = prem;
     renderTeam(prem, pp);
     const took = profile.premDay === dayKey();
     $('prem-daily').disabled = !prem || took || busy;
