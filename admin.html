@@ -390,6 +390,21 @@ function start() {
     msg.setAttribute('role', 'status');
     const refl = el('div', 'fine reflines');
     refl.style.whiteSpace = 'pre-line';
+    const rrow = el('div', 'edit-row');
+    const rgrow = el('div', 'grow');
+    const rlabel = el('label', '', 'Referral count (normal referrals, used for the 10 and 20 rewards)');
+    rlabel.htmlFor = 'rc-' + id;
+    const rinput = el('input');
+    rinput.id = 'rc-' + id;
+    rinput.type = 'number';
+    rinput.min = '0';
+    rinput.step = '1';
+    rinput.inputMode = 'numeric';
+    rgrow.append(rlabel, rinput);
+    const rminus = btn('-1', 'btn ghost sm');
+    const rplus = btn('+1', 'btn ghost sm');
+    const rsave = btn('Save count', 'btn sm');
+    rrow.append(rgrow, rminus, rplus, rsave);
     const frow = el('div', 'edit-row');
     const fgrow = el('div', 'grow');
     const flabel = el('label', '', 'Premium referral progress (friends with Premium counted in current round)');
@@ -403,7 +418,29 @@ function start() {
     fgrow.append(flabel, finput);
     const fsave = btn('Save progress', 'btn sm');
     frow.append(fgrow, fsave);
-    li.append(top, refl, actions, crow, frow, msg);
+    li.append(top, refl, actions, rrow, crow, frow, msg);
+
+    const setCount = async (n) => {
+      if (!Number.isInteger(n) || n < 0 || n > 100000) {
+        msg.style.color = 'var(--warn)';
+        msg.textContent = 'Write 0 or a whole number.';
+        return;
+      }
+      [rsave, rminus, rplus].forEach((b) => { b.disabled = true; });
+      msg.style.color = 'var(--ok)';
+      try {
+        await updateDoc(doc(db, 'users', id), { refCount: n });
+        rinput.value = n;
+        msg.textContent = 'Referral count set to ' + n + '.';
+      } catch (e) {
+        console.error(e);
+        msg.style.color = 'var(--warn)';
+        msg.textContent = 'Save nahi hua: ' + (e && (e.code || e.message) || 'unknown error');
+      } finally { [rsave, rminus, rplus].forEach((b) => { b.disabled = false; }); }
+    };
+    rsave.addEventListener('click', () => { setCount(rinput.value === '' ? NaN : Number(rinput.value)); });
+    rminus.addEventListener('click', () => { const u = users.get(id) || {}; setCount(Math.max(0, (u.refCount || 0) - 1)); });
+    rplus.addEventListener('click', () => { const u = users.get(id) || {}; setCount((u.refCount || 0) + 1); });
 
     fsave.addEventListener('click', async () => {
       const n = Number(finput.value);
@@ -479,9 +516,10 @@ function start() {
       detail.textContent = (u.phone || '') + ' · ' +
         (u.isPremium ? 'Premium ON' : 'Premium OFF') + ' · ' +
         (u.goldBadge ? 'Gold badge' : 'No Gold badge') + ' · Chips ' + fmt(u.chips || 0) +
-        ' · Premium friends this round ' + Math.max(0, (u.premRefPremCount || 0) - (u.premCycleBase !== undefined ? u.premCycleBase : 3 * (u.premCycles || 0))) + ' · Rounds completed ' + (u.premCycles || 0) +
+        ' · Referrals counted ' + (u.refCount || 0) + ' · Premium friends this round ' + Math.max(0, (u.premRefPremCount || 0) - (u.premCycleBase !== undefined ? u.premCycleBase : 3 * (u.premCycles || 0))) + ' · Rounds completed ' + (u.premCycles || 0) +
         (u.isPremium && !u.premiumSince ? ' · Premium refer ke liye OFF karke dobara ON karein' : '');
       if (document.activeElement !== cinput) { cinput.value = u.chips || 0; }
+      if (document.activeElement !== rinput) { rinput.value = u.refCount || 0; }
       if (document.activeElement !== finput) {
         const bs = u.premCycleBase !== undefined ? u.premCycleBase : 3 * (u.premCycles || 0);
         finput.value = Math.max(0, (u.premRefPremCount || 0) - bs);
