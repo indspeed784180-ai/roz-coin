@@ -9,6 +9,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="style.css">
+<style>
+  .dots { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0 8px; }
+  .dots span { width: 28px; height: 28px; border-radius: 50%; border: 2.5px solid var(--line); display: grid; place-items: center; font-size: 15px; font-weight: 800; color: var(--accent-ink); }
+  .dots span.on { background: var(--ok); border-color: var(--ok); }
+</style>
 </head>
 <body>
 
@@ -137,18 +142,20 @@
         <p class="sub">Daily bonus: <strong>10,000 coins</strong> every day (India time).</p>
         <p id="prem-daily-note" class="fine" style="margin:6px 0 10px"></p>
         <button id="prem-daily" type="button" class="btn gold block">Claim 10,000 coins</button>
-        <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
-        <h3 class="display" style="font-size:16px">Premium referral reward</h3>
-        <p class="sub">Only Premium members can do Premium referrals. Friends who registered before you got Premium do not count.</p>
-        <ul class="how" style="margin-bottom:10px">
-          <li>5 successful Premium referrals: <strong>50,000 coins</strong> + Gold Badge.</li>
-          <li>If all 5 friends also have a Premium Badge: <strong>1,00,000 coins</strong> + Gold Badge.</li>
-          <li>3 successful Premium referrals unlock withdrawals for Premium members.</li>
-        </ul>
-        <div class="track" style="margin:10px 0 6px"><div id="pr-fill" class="fill blue"></div></div>
-        <p id="gold-ref-status" class="fine num"></p>
-        <p id="pr-prem-status" class="fine num" style="margin-bottom:10px"></p>
-        <button id="gold-ref-claim" type="button" class="btn gold block">Claim reward</button>
+      </div>
+
+      <div id="cy-panel" class="panel gold-referral-panel">
+        <div class="top" style="margin-bottom:8px">
+          <h3 class="display">Premium referrals</h3>
+          <span id="cy-total" class="chip done" hidden></span>
+        </div>
+        <p class="sub">Refer your friends. Only the friends who also get a Premium Badge count here. When <span class="cy-n">3</span> of them have a Premium Badge, you can claim <strong>50,000 coins</strong>. Friends without a Premium Badge are not counted.</p>
+        <p class="sub" style="margin-top:8px">If a friend you referred gets a Premium Badge later, that friend counts as well. After you claim, the count starts again from 0.</p>
+        <p class="sub" style="margin-top:8px"><strong>Gold Badge:</strong> completing a round switches your Gold Badge on automatically. Gold lets you make one withdrawal. After that withdrawal the Gold Badge is removed until you complete another round.</p>
+        <p id="cy-lock" class="notice" style="margin-top:10px" hidden>Only Premium members can claim this bonus.</p>
+        <div id="cy-dots" class="dots" aria-hidden="true"></div>
+        <p id="cy-status" class="fine num" style="margin-bottom:10px"></p>
+        <button id="cy-claim" type="button" class="btn gold block">Claim 50,000 coins</button>
       </div>
       <div id="how-panel" class="panel">
         <h3>How it works</h3>
@@ -310,6 +317,7 @@ const DAILY_CHIPS = 500;      // firestore.rules: 500 play chips a day
 const PREM_DAILY = 10000;     // firestore.rules: 10,000 coins a day for Premium
 const QUALIFY_TASKS = 5;      // firestore.rules: 5
 const TIERS = [{ n: 10, coins: 2000 }, { n: 20, coins: 5000 }];   // 10 -> 2,000 coins; 20 -> 5,000 coins
+const DEFAULT_NEED = 3;
 const UPI_RE = /^[a-zA-Z0-9._-]{2,64}@[a-zA-Z0-9]{2,32}$/;
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CODE_RE = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -441,6 +449,7 @@ function start() {
     unsubSet = onSnapshot(doc(db, 'settings', 'app'), (snap) => {
       settings = snap.exists() ? snap.data() : {};
       renderSettings();
+      if (profile) { renderRefer(); }
     }, (err) => { console.error(err); });
   });
 
@@ -636,20 +645,12 @@ function start() {
     $('r-code').textContent = profile.refCode || '------';
     $('r-count').textContent = fmt(count);
     const prem = profile.isPremium === true;
-    const goldDone = !!profile.goldRewardClaimed;
-    const pc = profile.premRefCount || 0;
     const pp = profile.premRefPremCount || 0;
     const st = $('prem-state');
     st.textContent = profile.goldBadge ? 'Gold member' : (prem ? 'Premium member' : 'Not Premium');
     st.className = 'chip ' + (prem ? 'done' : 'cancelled');
     $('prem-lock').hidden = prem;
-    const pc5 = Math.min(pc, 5);
-    $('pr-fill').style.width = (pc5 / 5 * 100) + '%';
-    $('gold-ref-status').textContent = 'Premium referrals: ' + pc5 + ' of 5' + (pc >= 3 ? ' (withdrawal unlocked)' : ' (3 unlock withdrawal)');
-    $('pr-prem-status').textContent = 'Friends who also have Premium: ' + Math.min(pp, 5) + ' of 5';
-    const reward = pp >= 5 ? 100000 : 50000;
-    $('gold-ref-claim').disabled = !prem || goldDone || pc < 5 || busy;
-    $('gold-ref-claim').textContent = goldDone ? 'Reward claimed' : (!prem ? 'Premium Badge required' : (pc >= 5 ? 'Claim ' + fmt(reward) + ' coins + Gold Badge' : 'Unlocks at 5 Premium referrals'));
+    renderTeam(prem, pp);
     const took = profile.premDay === dayKey();
     $('prem-daily').disabled = !prem || took || busy;
     $('prem-daily').textContent = !prem ? 'Premium Badge required' : (took ? 'Claimed today' : 'Claim ' + fmt(PREM_DAILY) + ' coins');
@@ -691,6 +692,35 @@ function start() {
     });
   }
 
+  function teamNeed() { const n = Number(settings.premTeamNeed); return Number.isInteger(n) && n >= 1 ? n : DEFAULT_NEED; }
+  function teamBase() { return profile.premCycleBase !== undefined ? profile.premCycleBase : 3 * (profile.premCycles || 0); }
+
+  function renderTeam(prem, pp) {
+    const need = teamNeed();
+    const cycles = profile.premCycles || 0;
+    const now = Math.max(0, pp - teamBase());
+    const ready = now >= need;
+    document.querySelectorAll('.cy-n').forEach((e) => { e.textContent = String(need); });
+    $('cy-lock').hidden = prem;
+    const dots = $('cy-dots');
+    dots.textContent = '';
+    dots.hidden = need > 12;
+    for (let i = 0; i < Math.min(need, 12); i++) {
+      const d = document.createElement('span');
+      if (i < now) { d.className = 'on'; d.textContent = '✓'; }
+      dots.appendChild(d);
+    }
+    const shown = Math.min(now, need);
+    $('cy-status').textContent = cycles > 0 && now === 0
+      ? 'Bonus claimed. Next round started: 0 of ' + need + ' friends done.'
+      : shown + ' of ' + need + ' friends done';
+    const tot = $('cy-total');
+    tot.hidden = cycles === 0;
+    tot.textContent = 'Total bonuses earned: ' + cycles;
+    $('cy-claim').disabled = !prem || !ready || busy;
+    $('cy-claim').textContent = !prem ? 'Premium Badge required' : (ready ? 'Claim 50,000 coins + Gold Badge' : 'Locked');
+  }
+
   async function claim(t) {
     if (busy) { return; }
     busy = true;
@@ -703,22 +733,20 @@ function start() {
     } finally { busy = false; }
   }
 
-  $('gold-ref-claim').addEventListener('click', async () => {
-    if (busy || !profile || profile.isPremium !== true || (profile.premRefCount || 0) < 5 || profile.goldRewardClaimed) { return; }
-    busy = true; $('gold-ref-claim').disabled = true;
-    let amount = 0;
+  $('cy-claim').addEventListener('click', async () => {
+    if (busy || !profile || profile.isPremium !== true) { return; }
+    const need = teamNeed();
+    const base = teamBase();
+    if ((profile.premRefPremCount || 0) - base < need) { return; }
+    busy = true;
+    $('cy-claim').disabled = true;
     try {
-      await runTransaction(db, async (tx) => {
-        const ref = doc(db, 'users', uid);
-        const snap = await tx.get(ref);
-        const data = snap.data() || {};
-        if (data.isPremium !== true || (data.premRefCount || 0) < 5 || data.goldRewardClaimed) { throw new Error('not-eligible'); }
-        amount = (data.premRefPremCount || 0) >= 5 ? 100000 : 50000;
-        tx.update(ref, { coins: (Number(data.coins) || 0) + amount, goldBadge: true, goldRewardClaimed: true });
-      });
-      openModal({ title: 'Premium reward claimed', body: fmt(amount) + ' coins were added to your balance and your Gold Badge is active.', badge: '★', ok: true });
-    } catch (e) { console.error(e); openModal({ title: 'Could not claim', body: 'The reward could not be added right now. Check your internet connection and try again.' }); }
-    finally { busy = false; renderAll(); }
+      await updateDoc(doc(db, 'users', uid), { coins: increment(50000), premCycleBase: base + need, premCycles: increment(1), goldBadge: true });
+      openModal({ title: 'Premium bonus added', body: '50,000 coins have been added to your balance.', sub: 'Your Gold Badge is now active, so you can make one withdrawal. Next round started: 0 of ' + need + '.', badge: '✓', ok: true });
+    } catch (ex) {
+      console.error(ex);
+      openModal({ title: 'Could not claim', body: 'The bonus could not be added right now.', sub: 'Check your internet connection and try again.' });
+    } finally { busy = false; renderAll(); }
   });
 
   $('r-copy').addEventListener('click', () => { if (profile) { copyText(refLink(), $('r-copy')); } });
@@ -935,8 +963,10 @@ function start() {
   /* ---------- withdrawal lock for Premium members without Gold ---------- */
   function wdLock() {
     if (!profile) { return ''; }
-    if (profile.isPremium === true && profile.goldBadge !== true && (profile.premRefCount || 0) < 3) {
-      return 'Withdrawals are locked for Premium members without a Gold Badge. Complete 3 successful Premium referrals to unlock withdrawals (' + Math.min(profile.premRefCount || 0, 3) + ' of 3 done). You can also earn the Gold Badge with 5 Premium referrals.';
+    if (profile.isPremium === true && profile.goldBadge !== true) {
+      const need = teamNeed();
+      const now = Math.min(Math.max(0, (profile.premRefPremCount || 0) - teamBase()), need);
+      return 'Withdrawals need an active Gold Badge. Refer ' + need + ' friends who also get a Premium Badge (' + now + ' of ' + need + ' done), then claim your bonus to switch Gold on. Gold allows one withdrawal.';
     }
     return '';
   }
@@ -985,12 +1015,15 @@ function start() {
     busy = true;
     $('w-btn').disabled = true;
     try {
+      const wasGold = profile.isPremium === true && profile.goldBadge === true;
       const b = writeBatch(db);
       b.set(doc(collection(db, 'withdrawals')), {
         uid: uid, name: profile.name, phone: profile.phone, upi: upi,
         coins: amt, status: 'pending', createdAt: serverTimestamp()
       });
-      b.update(doc(db, 'users', uid), { coins: increment(-amt) });
+      const upd = { coins: increment(-amt) };
+      if (profile.isPremium === true && profile.goldBadge === true) { upd.goldBadge = false; }
+      b.update(doc(db, 'users', uid), upd);
       await b.commit();
       try { localStorage.setItem('datadesk.upi', upi); } catch (e) {}
       $('w-amt').value = '';
@@ -998,7 +1031,7 @@ function start() {
       openModal({
         title: 'Request submitted',
         body: 'Your withdrawal of ' + fmt(amt) + ' coins (₹' + rs(amt) + ') to ' + upi + ' has been received.',
-        sub: 'Payments are sent to your UPI ID after verification. You can track the status under Withdrawal history.',
+        sub: 'Payments are sent to your UPI ID after verification. You can track the status under Withdrawal history.' + (wasGold ? ' Your Gold Badge has been used. Complete another Premium referral round to get it back.' : ''),
         badge: '✓', ok: true
       });
     } catch (ex) {

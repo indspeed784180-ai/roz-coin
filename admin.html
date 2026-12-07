@@ -138,6 +138,15 @@
       </div>
 
       <div class="panel">
+        <h3 class="display">Premium referral number</h3>
+        <p class="sub" style="margin-bottom:12px">Change how many Premium friends one round needs. It applies to everyone at once.</p>
+        <label for="pn-team">Premium friends needed in each round (50,000 coins + Gold Badge)</label>
+        <input id="pn-team" type="number" min="1" max="50" step="1" inputmode="numeric">
+        <button id="pn-save" type="button" class="btn" style="margin-top:12px">Save numbers</button>
+        <p id="pn-note" class="msg" role="status"></p>
+      </div>
+
+      <div class="panel">
         <h3 class="display">New popup</h3>
         <form id="pp-form" novalidate>
           <div class="field">
@@ -206,6 +215,7 @@ function start() {
   const userCards = new Map();
   const wCards = new Map();
   const gCards = new Map();
+  const referrals = new Map();
   let unsubs = [];
   let filter = 'pending';
 
@@ -247,6 +257,7 @@ function start() {
     unsubs.push(onSnapshot(collection(db, 'withdrawals'), syncWithdrawals, onErr));
     unsubs.push(onSnapshot(doc(db, 'settings', 'app'), syncSettings, onErr));
     unsubs.push(onSnapshot(collection(db, 'banners'), syncBanners, onErr));
+    unsubs.push(onSnapshot(collection(db, 'referrals'), (snap) => { referrals.clear(); snap.docs.forEach((d) => referrals.set(d.id, d.data())); renderRefLines(); }, onErr));
   });
 
   /* ---------- stats ---------- */
@@ -309,7 +320,9 @@ function start() {
     row.append(grow, save);
     const msg = el('p', 'msg');
     msg.setAttribute('role', 'status');
-    li.append(top, row, msg);
+    const refl = el('div', 'fine reflines');
+    refl.style.whiteSpace = 'pre-line';
+    li.append(top, refl, row, msg);
 
     save.addEventListener('click', async () => {
       const n = Number(input.value);
@@ -375,7 +388,43 @@ function start() {
     crow.append(cgrow, csave);
     const msg = el('p', 'msg');
     msg.setAttribute('role', 'status');
-    li.append(top, actions, crow, msg);
+    const refl = el('div', 'fine reflines');
+    refl.style.whiteSpace = 'pre-line';
+    const frow = el('div', 'edit-row');
+    const fgrow = el('div', 'grow');
+    const flabel = el('label', '', 'Premium referral progress (friends with Premium counted in current round)');
+    flabel.htmlFor = 'prog-' + id;
+    const finput = el('input');
+    finput.id = 'prog-' + id;
+    finput.type = 'number';
+    finput.min = '0';
+    finput.step = '1';
+    finput.inputMode = 'numeric';
+    fgrow.append(flabel, finput);
+    const fsave = btn('Save progress', 'btn sm');
+    frow.append(fgrow, fsave);
+    li.append(top, refl, actions, crow, frow, msg);
+
+    fsave.addEventListener('click', async () => {
+      const n = Number(finput.value);
+      if (finput.value === '' || !Number.isInteger(n) || n < 0 || n > 1000) {
+        msg.style.color = 'var(--warn)';
+        msg.textContent = 'Write 0 or a whole number.';
+        return;
+      }
+      fsave.disabled = true;
+      msg.style.color = 'var(--ok)';
+      try {
+        const u = users.get(id) || {};
+        const base = u.premCycleBase !== undefined ? u.premCycleBase : 3 * (u.premCycles || 0);
+        await updateDoc(doc(db, 'users', id), { premRefPremCount: base + n });
+        msg.textContent = 'Premium referral progress set to ' + n + '.';
+      } catch (e) {
+        console.error(e);
+        msg.style.color = 'var(--warn)';
+        msg.textContent = 'Save nahi hua: ' + (e && (e.code || e.message) || 'unknown error');
+      } finally { fsave.disabled = false; }
+    });
 
     csave.addEventListener('click', async () => {
       const n = Number(cinput.value);
@@ -430,9 +479,13 @@ function start() {
       detail.textContent = (u.phone || '') + ' · ' +
         (u.isPremium ? 'Premium ON' : 'Premium OFF') + ' · ' +
         (u.goldBadge ? 'Gold badge' : 'No Gold badge') + ' · Chips ' + fmt(u.chips || 0) +
-        ' · Premium refs ' + (u.premRefCount || 0) + ' (premium friends ' + (u.premRefPremCount || 0) + ')' +
+        ' · Premium friends this round ' + Math.max(0, (u.premRefPremCount || 0) - (u.premCycleBase !== undefined ? u.premCycleBase : 3 * (u.premCycles || 0))) + ' · Rounds completed ' + (u.premCycles || 0) +
         (u.isPremium && !u.premiumSince ? ' · Premium refer ke liye OFF karke dobara ON karein' : '');
       if (document.activeElement !== cinput) { cinput.value = u.chips || 0; }
+      if (document.activeElement !== finput) {
+        const bs = u.premCycleBase !== undefined ? u.premCycleBase : 3 * (u.premCycles || 0);
+        finput.value = Math.max(0, (u.premRefPremCount || 0) - bs);
+      }
       balance.textContent = fmt(u.coins || 0) + ' coins';
       premium.textContent = u.isPremium ? 'Premium OFF karo' : 'Premium ON karo';
       gold.textContent = u.goldBadge ? 'Gold badge OFF karo' : 'Gold badge ON karo';
@@ -440,6 +493,41 @@ function start() {
     };
     return li;
   }
+  /* ---------- who referred whom ---------- */
+  function refText(id, byRef) {
+    const u = users.get(id) || {};
+    const lines = [];
+    if (u.referredBy) {
+      const r = users.get(u.referredBy);
+      lines.push('Referred by: ' + (r ? (r.name || '(naam nahi)') + ' (' + (r.phone || '') + ')' : 'unknown user'));
+    } else {
+      lines.push('Referred by: koi nahi (bina code ke aaya)');
+    }
+    const fr = byRef.get(id) || [];
+    lines.push('Friends who joined with this user\'s code: ' + fr.length);
+    fr.forEach((f) => {
+      const tags = [];
+      if (f.isPremium) { tags.push('Premium'); }
+      if (f.goldBadge) { tags.push('Gold'); }
+      tags.push(referrals.has(f.id) ? 'refer complete' : 'refer pending (' + (f.totalTasks || 0) + '/5 tasks)');
+      lines.push('• ' + (f.name || '(naam nahi)') + ' (' + (f.phone || '') + ') · ' + tags.join(' · '));
+    });
+    return lines.join('\n');
+  }
+  function renderRefLines() {
+    const byRef = new Map();
+    users.forEach((u, id) => {
+      if (u.referredBy) {
+        if (!byRef.has(u.referredBy)) { byRef.set(u.referredBy, []); }
+        byRef.get(u.referredBy).push(Object.assign({ id: id }, u));
+      }
+    });
+    [userCards, gCards].forEach((m) => m.forEach((card, id) => {
+      const d = card.querySelector('.reflines');
+      if (d) { d.textContent = refText(id, byRef); }
+    }));
+  }
+
   function applyGameUserSearch() {
     const q = $('g-search').value.trim().toLowerCase();
     let shown = 0;
@@ -470,6 +558,7 @@ function start() {
     docs.forEach(u=>{let c=gCards.get(u.id);if(!c){c=makeGameUserCard(u.id);gCards.set(u.id,c);}c._fill(u);gl.appendChild(c);gseen.add(u.id);});
     gCards.forEach((c,id)=>{if(!gseen.has(id)){c.remove();gCards.delete(id);}});
     applyGameUserSearch();
+    renderRefLines();
     renderStats();
   }
 
@@ -499,6 +588,7 @@ function start() {
     $('wd-toggle').className = open ? 'btn ghost' : 'btn';
     if (document.activeElement !== $('wd-msg')) { $('wd-msg').value = settings.withdrawalsMessage || ''; }
     const pop = settings.popup;
+    if (document.activeElement !== $('pn-team')) { $('pn-team').value = settings.premTeamNeed || 3; }
     $('pp-live').textContent = pop && pop.id ? 'Live on the app now: ' + (pop.title || '(no title)') : 'No popup is live on the app.';
     renderBanners();
   }
@@ -523,6 +613,18 @@ function start() {
     $('wd-toggle').disabled = true;
     await saveSettings({ withdrawalsOpen: !open, withdrawalsMessage: $('wd-msg').value.trim() }, $('wd-note'), open ? 'Withdrawals closed.' : 'Withdrawals opened.');
     $('wd-toggle').disabled = false;
+  });
+  $('pn-save').addEventListener('click', async () => {
+    const a = Number($('pn-team').value);
+    const note = $('pn-note');
+    if (!Number.isInteger(a) || a < 1 || a > 50) {
+      note.style.color = 'var(--warn)';
+      note.textContent = 'Enter a whole number from 1 to 50.';
+      return;
+    }
+    $('pn-save').disabled = true;
+    await saveSettings({ premTeamNeed: a }, note, 'Saved. Each round needs ' + a + ' Premium friends.');
+    $('pn-save').disabled = false;
   });
   $('wd-save').addEventListener('click', async () => {
     $('wd-save').disabled = true;
