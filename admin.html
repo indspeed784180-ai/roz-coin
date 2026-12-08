@@ -92,7 +92,6 @@
       <button id="tab-u" type="button" class="btn" role="tab" aria-selected="false">Users</button>
       <button id="tab-s" type="button" class="btn" role="tab" aria-selected="false">Popup and settings</button>
       <button id="tab-g" type="button" class="btn" role="tab" aria-selected="false">Premium & Badges</button>
-      <button id="tab-p" type="button" class="btn" role="tab" aria-selected="false">Profit Data</button>
     </div>
 
     <div id="pane-w" class="wrap wide">
@@ -118,16 +117,7 @@
     <div id="pane-g" class="wrap wide" hidden>
       <div class="panel">
         <h3 class="display">Premium & Badges</h3>
-        <p class="sub">Count par click karke users dekhein aur wahin se badge ON/OFF karein.</p>
-        <div class="stats" style="margin:12px 0">
-          <button id="g-filter-premium" type="button" class="stat" style="text-align:left;cursor:pointer"><div class="k">Premium Badge Users</div><div id="g-count-premium" class="v num">0</div></button>
-          <button id="g-filter-gold" type="button" class="stat" style="text-align:left;cursor:pointer"><div class="k">Gold Badge Users</div><div id="g-count-gold" class="v num">0</div></button>
-          <button id="g-filter-all" type="button" class="stat" style="text-align:left;cursor:pointer"><div class="k">All Users</div><div id="g-count-all" class="v num">0</div></button>
-        </div>
-        <div class="actions" style="margin:10px 0">
-          <button id="g-gold-on-all" type="button" class="btn sm">Sabka Gold ON</button>
-          <button id="g-gold-off-all" type="button" class="btn ghost sm">Sabka Gold OFF</button>
-        </div>
+        <p class="sub">User search karke Premium access aur Gold Badge ON/OFF karein.</p>
         <label for="g-search">User dhoondhein</label><input id="g-search" type="search" placeholder="Naam ya phone number">
         <ul id="g-list" class="cards" style="margin-top:12px"></ul>
         <p id="g-empty" class="empty" hidden>Koi user nahi mila.</p>
@@ -179,65 +169,6 @@
         <ul id="pp-list" class="cards"></ul>
       </div>
     </div>
-
-    <div id="pane-p" class="wrap wide" hidden>
-      <div class="panel">
-        <h3 class="display">Profit Data Dashboard</h3>
-        <p class="sub" style="margin-bottom:12px">Premium user deposit, withdrawal aur profit ka hisaab.</p>
-        <div class="stats" style="margin-bottom:14px">
-          <div class="stat"><div class="k">Premium Users</div><div id="pd-count" class="v num">10</div></div>
-          <div class="stat"><div class="k">Total Deposit</div><div id="pd-deposit" class="v num">₹0</div></div>
-          <div class="stat"><div class="k">Total Withdrawal</div><div id="pd-withdrawal" class="v num">₹0</div></div>
-          <div class="stat"><div class="k">Manager Commission</div><div id="pd-commission" class="v num">₹0</div></div>
-          <div class="stat"><div class="k">Total Profit</div><div id="pd-profit" class="v num">₹0</div></div>
-        </div>
-        <div class="field"><label for="pd-manager-commission">Manager Commission ₹ (editable)</label><input id="pd-manager-commission" type="number" min="0" step="0.01" value="0"></div>
-        <p id="pd-commission-msg" class="msg" role="status"></p>
-        <p class="fine">Profit = Deposit − Withdrawal − Manager Commission</p>
-      </div>
-
-      <div class="panel">
-        <h3 class="display">+ Add New Premium User</h3>
-        <form id="pd-add-form" novalidate>
-          <div class="field"><label for="pd-name">User name</label><input id="pd-name" required maxlength="80" placeholder="Enter name"></div>
-          <div class="field"><label for="pd-phone">Mobile number</label><input id="pd-phone" inputmode="numeric" maxlength="20" placeholder="Enter mobile number"></div>
-          <div class="field"><label for="pd-date">Entry date</label><input id="pd-date" type="date"></div>
-          <div class="field"><label for="pd-user-deposit">Deposit ₹</label><input id="pd-user-deposit" type="number" min="0" step="0.01" placeholder="0"></div>
-          <div class="field"><label for="pd-user-withdrawal">Withdrawal ₹</label><input id="pd-user-withdrawal" type="number" min="0" step="0.01" placeholder="0"></div>
-          <div class="field"><label for="pd-remarks">Remarks / withdrawal details</label><input id="pd-remarks" maxlength="240" placeholder="Optional details"></div>
-          <p id="pd-add-msg" class="msg" role="status"></p>
-          <button type="submit" class="btn">Save Premium User</button>
-        </form>
-      </div>
-
-      <div class="panel">
-        <h3 class="display">Premium User List</h3>
-        <div class="field"><label for="pd-search">Search user</label><input id="pd-search" type="search" placeholder="Name ya mobile number"></div>
-        <ul id="pd-user-list" class="cards"></ul>
-        <p id="pd-empty" class="empty" hidden>Koi user nahi mila.</p>
-        <div class="row-btns" style="margin-top:12px">
-          <button id="pd-export" type="button" class="btn ghost">Download CSV</button>
-          <button id="pd-reset" type="button" class="btn ghost">Reset user list</button>
-        </div>
-      </div>
-
-      <div class="panel">
-        <h3 class="display">Daily / Monthly Report</h3>
-        <div class="field"><label for="pd-report-date">Day</label><input id="pd-report-date" type="date"></div>
-        <div class="stats" style="margin-bottom:14px">
-          <div class="stat"><div class="k">Selected Day Deposit</div><div id="pd-day-deposit" class="v num">₹0</div></div>
-          <div class="stat"><div class="k">Selected Day Withdrawal</div><div id="pd-day-withdrawal" class="v num">₹0</div></div>
-          <div class="stat"><div class="k">Selected Day Net</div><div id="pd-day-net" class="v num">₹0</div></div>
-        </div>
-        <div class="field"><label for="pd-report-month">Month</label><input id="pd-report-month" type="month"></div>
-        <div class="stats">
-          <div class="stat"><div class="k">Selected Month Deposit</div><div id="pd-month-deposit" class="v num">₹0</div></div>
-          <div class="stat"><div class="k">Selected Month Withdrawal</div><div id="pd-month-withdrawal" class="v num">₹0</div></div>
-          <div class="stat"><div class="k">Selected Month Net</div><div id="pd-month-net" class="v num">₹0</div></div>
-        </div>
-        <p class="fine" style="margin-top:10px">Reports mein sirf date ke saath save ki gayi entries count hongi.</p>
-      </div>
-    </div>
   </section>
 
 </main>
@@ -287,7 +218,6 @@ function start() {
   const referrals = new Map();
   let unsubs = [];
   let filter = 'pending';
-  let badgeFilter = 'all';
 
   /* ---------- login ---------- */
   $('login-form').addEventListener('submit', async (e) => {
@@ -345,7 +275,7 @@ function start() {
 
   /* ---------- tabs ---------- */
   function setTab(which) {
-    ['w', 'u', 's', 'g', 'p'].forEach((t) => {
+    ['w', 'u', 's', 'g'].forEach((t) => {
       $('tab-' + t).setAttribute('aria-selected', t === which ? 'true' : 'false');
       $('pane-' + t).hidden = t !== which;
     });
@@ -354,7 +284,6 @@ function start() {
   $('tab-u').addEventListener('click', () => setTab('u'));
   $('tab-s').addEventListener('click', () => setTab('s'));
   $('tab-g').addEventListener('click', () => setTab('g'));
-  $('tab-p').addEventListener('click', () => { setTab('p'); renderProfitData(); });
   $('g-search').addEventListener('input', applyGameUserSearch);
   $('w-filters').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-f]');
@@ -364,133 +293,6 @@ function start() {
     applyWFilter();
   });
   $('u-search').addEventListener('input', applyUserSearch);
-
-
-  /* ---------- profit data (admin-browser local storage) ---------- */
-  const PROFIT_KEY = 'datadesk_profit_data_v2';
-  const PROFIT_SEED = [
-    { name: 'Ajay Dhakal', phone: '9706343125', deposit: '', withdrawal: '', date: '', remarks: '' },
-    { name: 'Rishabh Sapkota', phone: '8756909806', deposit: '', withdrawal: '', date: '', remarks: '' },
-    { name: 'Nabaraj Dhakal', phone: '8822672855', deposit: '', withdrawal: '', date: '', remarks: '' },
-    { name: 'Gourav Koirala', phone: '9365885499', deposit: '', withdrawal: '', date: '', remarks: '' },
-    { name: 'Kunal Dutta', phone: '9395214061', deposit: '', withdrawal: '', date: '', remarks: '' },
-    { name: 'Niraj Chetry', phone: '9365326991', deposit: '', withdrawal: '', date: '', remarks: '' },
-    { name: 'Gourav adhikari', phone: '8822428256', deposit: '', withdrawal: '', date: '', remarks: '' },
-    { name: 'Sanjib jod', phone: '8822418463', deposit: '', withdrawal: '', date: '', remarks: '' },
-    { name: 'Pradip Sharma', phone: '6001198942', deposit: '', withdrawal: '', date: '', remarks: '' },
-    { name: 'Aka ga', phone: '8011858425', deposit: '', withdrawal: '', date: '', remarks: '' }
-  ];
-  let profitData = loadProfitData();
-  function loadProfitData() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(PROFIT_KEY));
-      if (saved && Array.isArray(saved.users)) return { users: saved.users, commission: Number(saved.commission) || 0 };
-    } catch (e) { console.warn('Profit data local storage unavailable', e); }
-    return { users: PROFIT_SEED.map((u) => ({ ...u })), commission: 0 };
-  }
-  function saveProfitData() {
-    try {
-      localStorage.setItem(PROFIT_KEY, JSON.stringify(profitData));
-      $('pd-commission-msg').textContent = 'Saved on this browser.';
-      renderProfitData();
-    } catch (e) {
-      $('pd-commission-msg').textContent = 'Browser storage mein save nahi hua. Storage settings check karein.';
-    }
-  }
-  function rupees(n) { return '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }); }
-  function profitSafeText(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
-  function renderProfitData() {
-    if (!$('pd-user-list')) return;
-    const dep = profitData.users.reduce((sum, u) => sum + (Number(u.deposit) || 0), 0);
-    const wd = profitData.users.reduce((sum, u) => sum + (Number(u.withdrawal) || 0), 0);
-    const commission = Number(profitData.commission || 0);
-    $('pd-count').textContent = fmt(profitData.users.length);
-    $('pd-deposit').textContent = rupees(dep);
-    $('pd-withdrawal').textContent = rupees(wd);
-    $('pd-commission').textContent = rupees(commission);
-    $('pd-profit').textContent = rupees(dep - wd - commission);
-    $('pd-manager-commission').value = profitData.commission || 0;
-    const q = ($('pd-search').value || '').trim().toLowerCase();
-    const visible = profitData.users.map((u, i) => ({ ...u, _i: i })).filter((u) => (u.name + ' ' + u.phone).toLowerCase().includes(q));
-    $('pd-user-list').innerHTML = visible.map((u) => `
-      <li class="card" data-profit-index="${u._i}">
-        <div class="card-top"><div><div class="name">${profitSafeText(u.name)}</div><div class="fine">${profitSafeText(u.phone)}</div><div class="fine">${profitSafeText(u.date || 'Date not set')} · ${profitSafeText(u.remarks || '')}</div></div>
-        <div class="coins num">${rupees((Number(u.deposit)||0) - (Number(u.withdrawal)||0))}<small>Net entry</small></div></div>
-        <div class="edit-row"><div class="grow"><label>Name</label><input data-k="name" value="${profitSafeText(u.name)}"></div><div class="grow"><label>Mobile</label><input data-k="phone" value="${profitSafeText(u.phone)}"></div></div>
-        <div class="edit-row"><div class="grow"><label>Deposit ₹</label><input data-k="deposit" type="number" min="0" step="0.01" value="${Number(u.deposit)||0}"></div><div class="grow"><label>Withdrawal ₹</label><input data-k="withdrawal" type="number" min="0" step="0.01" value="${Number(u.withdrawal)||0}"></div><div class="grow"><label>Date</label><input data-k="date" type="date" value="${profitSafeText(u.date || '')}"></div></div>
-        <div><label>Remarks / withdrawal details</label><input data-k="remarks" value="${profitSafeText(u.remarks || '')}"></div>
-        <div class="actions"><button type="button" class="btn sm" data-save-profit="${u._i}">Save changes</button><button type="button" class="btn ghost sm" data-delete-profit="${u._i}">Delete</button></div>
-      </li>`).join('');
-    $('pd-empty').hidden = visible.length > 0;
-    renderProfitMonth();
-  }
-  function renderProfitMonth() {
-    const day = $('pd-report-date').value || new Date().toISOString().slice(0, 10);
-    const dayUsers = profitData.users.filter((u) => (u.date || '') === day);
-    const dayDeposit = dayUsers.reduce((sum, u) => sum + (Number(u.deposit) || 0), 0);
-    const dayWithdrawal = dayUsers.reduce((sum, u) => sum + (Number(u.withdrawal) || 0), 0);
-    $('pd-day-deposit').textContent = rupees(dayDeposit);
-    $('pd-day-withdrawal').textContent = rupees(dayWithdrawal);
-    $('pd-day-net').textContent = rupees(dayDeposit - dayWithdrawal);
-    const month = $('pd-report-month').value || new Date().toISOString().slice(0, 7);
-    const monthUsers = profitData.users.filter((u) => (u.date || '').slice(0, 7) === month);
-    const d = monthUsers.reduce((sum, u) => sum + (Number(u.deposit) || 0), 0);
-    const w = monthUsers.reduce((sum, u) => sum + (Number(u.withdrawal) || 0), 0);
-    $('pd-month-deposit').textContent = rupees(d);
-    $('pd-month-withdrawal').textContent = rupees(w);
-    $('pd-month-net').textContent = rupees(d - w);
-  }
-  $('pd-manager-commission').addEventListener('input', () => { profitData.commission = Math.max(0, Number($('pd-manager-commission').value) || 0); renderProfitData(); });
-  $('pd-manager-commission').addEventListener('change', saveProfitData);
-  $('pd-add-form').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const name = $('pd-name').value.trim();
-    if (!name) { $('pd-add-msg').textContent = 'User name likhein.'; return; }
-    profitData.users.push({
-      name, phone: $('pd-phone').value.trim(), date: $('pd-date').value,
-      deposit: Math.max(0, Number($('pd-user-deposit').value) || 0),
-      withdrawal: Math.max(0, Number($('pd-user-withdrawal').value) || 0),
-      remarks: $('pd-remarks').value.trim()
-    });
-    e.target.reset();
-    $('pd-add-msg').textContent = 'Premium user add ho gaya.';
-    saveProfitData();
-  });
-  $('pd-user-list').addEventListener('click', (e) => {
-    const saveBtn = e.target.closest('[data-save-profit]');
-    const delBtn = e.target.closest('[data-delete-profit]');
-    if (saveBtn) {
-      const i = Number(saveBtn.dataset.saveProfit);
-      const card = saveBtn.closest('[data-profit-index]');
-      const updated = { ...profitData.users[i] };
-      card.querySelectorAll('[data-k]').forEach((input) => {
-        const k = input.dataset.k;
-        updated[k] = ['deposit', 'withdrawal'].includes(k) ? Math.max(0, Number(input.value) || 0) : input.value.trim();
-      });
-      profitData.users[i] = updated; saveProfitData();
-    }
-    if (delBtn) {
-      const i = Number(delBtn.dataset.deleteProfit);
-      if (confirm('Is Premium User entry ko delete karein?')) { profitData.users.splice(i, 1); saveProfitData(); }
-    }
-  });
-  $('pd-search').addEventListener('input', renderProfitData);
-  $('pd-report-date').value = new Date().toISOString().slice(0, 10);
-  $('pd-report-date').addEventListener('change', renderProfitMonth);
-  $('pd-report-month').value = new Date().toISOString().slice(0, 7);
-  $('pd-report-month').addEventListener('change', renderProfitMonth);
-  $('pd-export').addEventListener('click', () => {
-    const rows = [['Name','Mobile','Date','Deposit','Withdrawal','Remarks'], ...profitData.users.map((u) => [u.name,u.phone,u.date,u.deposit,u.withdrawal,u.remarks])];
-    const csv = rows.map((r) => r.map((v) => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(',')).join('\n');
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'premium-profit-data.csv'; a.click(); URL.revokeObjectURL(a.href);
-  });
-  $('pd-reset').addEventListener('click', () => {
-    if (confirm('Sirf 10 default names aur mobile numbers restore honge. Current Profit Data list replace ho jayegi. Continue?')) {
-      profitData = { users: PROFIT_SEED.map((u) => ({ ...u })), commission: 0 };
-      saveProfitData();
-    }
-  });
-  renderProfitData();
 
   /* ---------- users ---------- */
   function makeUserCard(id) {
@@ -659,9 +461,14 @@ function start() {
       } finally { premium.disabled = false; }
     });
     gold.addEventListener('click', async () => {
+      const u = users.get(id) || {};
+      if (!u.isPremium) {
+        msg.style.color = 'var(--warn)';
+        msg.textContent = 'Gold badge sirf Premium ON users ke liye hai.';
+        return;
+      }
       gold.disabled = true;
       try {
-        const u = users.get(id) || {};
         await updateDoc(doc(db, 'users', id), { goldBadge: !u.goldBadge });
         msg.style.color = 'var(--ok)';
         msg.textContent = 'Gold badge updated.';
@@ -687,6 +494,8 @@ function start() {
       balance.textContent = fmt(u.coins || 0) + ' coins';
       premium.textContent = u.isPremium ? 'Premium OFF karo' : 'Premium ON karo';
       gold.textContent = u.goldBadge ? 'Gold badge OFF karo' : 'Gold badge ON karo';
+      gold.disabled = !u.isPremium;
+      gold.title = u.isPremium ? 'Gold badge ON/OFF' : 'Gold badge ke liye Premium ON hona zaroori hai';
       li.dataset.search = ((u.name || '') + ' ' + (u.phone || '')).toLowerCase();
     };
     return li;
@@ -729,45 +538,13 @@ function start() {
   function applyGameUserSearch() {
     const q = $('g-search').value.trim().toLowerCase();
     let shown = 0;
-    gCards.forEach((card, id) => {
-      const u = users.get(id) || {};
-      const matchesBadge = badgeFilter === 'all' || (badgeFilter === 'premium' ? !!u.isPremium : !!u.goldBadge);
-      const ok = matchesBadge && (!q || card.dataset.search.includes(q));
+    gCards.forEach(card => {
+      const ok = !q || card.dataset.search.includes(q);
       card.hidden = !ok;
       if (ok) shown++;
     });
     $('g-empty').hidden = shown > 0;
-    $('g-empty').textContent = badgeFilter === 'premium' ? 'Kisi user ke paas Premium Badge nahi hai.' : badgeFilter === 'gold' ? 'Kisi user ke paas Gold Badge nahi hai.' : 'Koi user nahi mila.';
   }
-
-  function renderBadgeCounts() {
-    const all = [...users.values()];
-    $('g-count-all').textContent = all.length;
-    $('g-count-premium').textContent = all.filter(u => !!u.isPremium).length;
-    $('g-count-gold').textContent = all.filter(u => !!u.goldBadge).length;
-  }
-
-  $('g-filter-premium').addEventListener('click', () => { badgeFilter = 'premium'; applyGameUserSearch(); });
-  $('g-filter-gold').addEventListener('click', () => { badgeFilter = 'gold'; applyGameUserSearch(); });
-  $('g-filter-all').addEventListener('click', () => { badgeFilter = 'all'; applyGameUserSearch(); });
-
-  async function setAllGold(value) {
-    const buttons = [$('g-gold-on-all'), $('g-gold-off-all')];
-    buttons.forEach(b => b.disabled = true);
-    try {
-      await Promise.all([...users.keys()].map(id => updateDoc(doc(db, 'users', id), { goldBadge: value })));
-      $('g-empty').textContent = value ? 'Sabhi users ka Gold Badge ON kar diya.' : 'Sabhi users ka Gold Badge OFF kar diya.';
-    } catch (e) {
-      console.error(e);
-      alert('Bulk Gold update poora nahi hua: ' + (e && (e.code || e.message) || 'unknown error'));
-    } finally { buttons.forEach(b => b.disabled = false); }
-  }
-  $('g-gold-on-all').addEventListener('click', () => {
-    if (confirm('Kya sabhi users ka Gold Badge ON karna hai?')) setAllGold(true);
-  });
-  $('g-gold-off-all').addEventListener('click', () => {
-    if (confirm('Kya sabhi users ka Gold Badge OFF karna hai?')) setAllGold(false);
-  });
 
   function syncUsers(snap) {
     const list = $('u-list');
@@ -787,7 +564,6 @@ function start() {
     const gl=$('g-list'), gseen=new Set();
     docs.forEach(u=>{let c=gCards.get(u.id);if(!c){c=makeGameUserCard(u.id);gCards.set(u.id,c);}c._fill(u);gl.appendChild(c);gseen.add(u.id);});
     gCards.forEach((c,id)=>{if(!gseen.has(id)){c.remove();gCards.delete(id);}});
-    renderBadgeCounts();
     applyGameUserSearch();
     renderRefLines();
     renderStats();
