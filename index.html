@@ -616,18 +616,12 @@ function start() {
       const ex = await getDoc(doc(db, 'referrals', uid));
       if (ex.exists()) { return; }
       const me = profile.isPremium === true;
-      // The server decides if this is a Premium-era referral. Try that first, then the normal one.
-      for (const era of [true, false]) {
-        try {
-          const b = writeBatch(db);
-          b.set(doc(db, 'referrals', uid), { referrerUid: profile.referredBy, createdAt: serverTimestamp(), premEra: era, referredPremium: me });
-          const patch = { refCount: increment(1) };
-          if (era) { patch.premRefCount = increment(1); if (me) { patch.premRefPremCount = increment(1); } }
-          b.update(doc(db, 'users', profile.referredBy), patch);
-          await b.commit();
-          return;
-        } catch (e) { console.warn('referral attempt', era, e && e.code); }
-      }
+      const b = writeBatch(db);
+      b.set(doc(db, 'referrals', uid), { referrerUid: profile.referredBy, createdAt: serverTimestamp(), referredPremium: me });
+      const patch = { refCount: increment(1) };
+      if (me) { patch.premRefPremCount = increment(1); }
+      b.update(doc(db, 'users', profile.referredBy), patch);
+      await b.commit();
     } catch (e) { console.error(e); }
   }
 
@@ -640,7 +634,7 @@ function start() {
       const rs0 = await getDoc(doc(db, 'referrals', uid));
       if (!rs0.exists()) { return; }
       const r = rs0.data();
-      if (r.premEra !== true || r.referredPremium === true) { return; }
+      if (r.referredPremium === true) { return; }
       const b = writeBatch(db);
       b.update(doc(db, 'referrals', uid), { referredPremium: true });
       b.update(doc(db, 'users', profile.referredBy), { premRefPremCount: increment(1) });
