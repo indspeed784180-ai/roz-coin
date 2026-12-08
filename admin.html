@@ -118,6 +118,11 @@
       <div class="panel">
         <h3 class="display">Premium & Badges</h3>
         <p class="sub">User search karke Premium access aur Gold Badge ON/OFF karein.</p>
+        <div class="edit-row" style="margin-bottom:12px">
+          <button id="gf-all" type="button" class="btn sm">All users</button>
+          <button id="gf-prem" type="button" class="btn ghost sm">Premium users (0)</button>
+          <button id="gf-gold" type="button" class="btn ghost sm">Gold users (0)</button>
+        </div>
         <label for="g-search">User dhoondhein</label><input id="g-search" type="search" placeholder="Naam ya phone number">
         <ul id="g-list" class="cards" style="margin-top:12px"></ul>
         <p id="g-empty" class="empty" hidden>Koi user nahi mila.</p>
@@ -528,6 +533,8 @@ function start() {
       premium.textContent = u.isPremium ? 'Premium OFF karo' : 'Premium ON karo';
       gold.textContent = u.goldBadge ? 'Gold badge OFF karo' : 'Gold badge ON karo';
       li.dataset.search = ((u.name || '') + ' ' + (u.phone || '')).toLowerCase();
+      li.dataset.prem = u.isPremium ? '1' : '';
+      li.dataset.gold = u.goldBadge ? '1' : '';
     };
     return li;
   }
@@ -566,14 +573,24 @@ function start() {
     }));
   }
 
+  let gFilter = 'all';
+  ['all', 'prem', 'gold'].forEach((k) => { $('gf-' + k).addEventListener('click', () => { gFilter = k; applyGameUserSearch(); }); });
   function applyGameUserSearch() {
     const q = $('g-search').value.trim().toLowerCase();
     let shown = 0;
+    let np = 0, ng = 0;
     gCards.forEach(card => {
-      const ok = !q || card.dataset.search.includes(q);
+      if (card.dataset.prem) { np++; }
+      if (card.dataset.gold) { ng++; }
+      const okF = gFilter === 'all' || (gFilter === 'prem' && card.dataset.prem) || (gFilter === 'gold' && card.dataset.gold);
+      const ok = okF && (!q || card.dataset.search.includes(q));
       card.hidden = !ok;
       if (ok) shown++;
     });
+    $('gf-prem').textContent = 'Premium users (' + np + ')';
+    $('gf-gold').textContent = 'Gold users (' + ng + ')';
+    ['all', 'prem', 'gold'].forEach((k) => { $('gf-' + k).className = 'btn sm' + (gFilter === k ? '' : ' ghost'); });
+    $('g-empty').textContent = gFilter === 'all' ? 'Koi user nahi mila.' : 'Is filter mein koi user nahi hai.';
     $('g-empty').hidden = shown > 0;
   }
 
