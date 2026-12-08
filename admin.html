@@ -118,7 +118,16 @@
     <div id="pane-g" class="wrap wide" hidden>
       <div class="panel">
         <h3 class="display">Premium & Badges</h3>
-        <p class="sub">User search karke Premium access aur Gold Badge ON/OFF karein.</p>
+        <p class="sub">Count par click karke users dekhein aur wahin se badge ON/OFF karein.</p>
+        <div class="stats" style="margin:12px 0">
+          <button id="g-filter-premium" type="button" class="stat" style="text-align:left;cursor:pointer"><div class="k">Premium Badge Users</div><div id="g-count-premium" class="v num">0</div></button>
+          <button id="g-filter-gold" type="button" class="stat" style="text-align:left;cursor:pointer"><div class="k">Gold Badge Users</div><div id="g-count-gold" class="v num">0</div></button>
+          <button id="g-filter-all" type="button" class="stat" style="text-align:left;cursor:pointer"><div class="k">All Users</div><div id="g-count-all" class="v num">0</div></button>
+        </div>
+        <div class="actions" style="margin:10px 0">
+          <button id="g-gold-on-all" type="button" class="btn sm">Sabka Gold ON</button>
+          <button id="g-gold-off-all" type="button" class="btn ghost sm">Sabka Gold OFF</button>
+        </div>
         <label for="g-search">User dhoondhein</label><input id="g-search" type="search" placeholder="Naam ya phone number">
         <ul id="g-list" class="cards" style="margin-top:12px"></ul>
         <p id="g-empty" class="empty" hidden>Koi user nahi mila.</p>
@@ -278,6 +287,7 @@ function start() {
   const referrals = new Map();
   let unsubs = [];
   let filter = 'pending';
+  let badgeFilter = 'all';
 
   /* ---------- login ---------- */
   $('login-form').addEventListener('submit', async (e) => {
@@ -719,13 +729,45 @@ function start() {
   function applyGameUserSearch() {
     const q = $('g-search').value.trim().toLowerCase();
     let shown = 0;
-    gCards.forEach(card => {
-      const ok = !q || card.dataset.search.includes(q);
+    gCards.forEach((card, id) => {
+      const u = users.get(id) || {};
+      const matchesBadge = badgeFilter === 'all' || (badgeFilter === 'premium' ? !!u.isPremium : !!u.goldBadge);
+      const ok = matchesBadge && (!q || card.dataset.search.includes(q));
       card.hidden = !ok;
       if (ok) shown++;
     });
     $('g-empty').hidden = shown > 0;
+    $('g-empty').textContent = badgeFilter === 'premium' ? 'Kisi user ke paas Premium Badge nahi hai.' : badgeFilter === 'gold' ? 'Kisi user ke paas Gold Badge nahi hai.' : 'Koi user nahi mila.';
   }
+
+  function renderBadgeCounts() {
+    const all = [...users.values()];
+    $('g-count-all').textContent = all.length;
+    $('g-count-premium').textContent = all.filter(u => !!u.isPremium).length;
+    $('g-count-gold').textContent = all.filter(u => !!u.goldBadge).length;
+  }
+
+  $('g-filter-premium').addEventListener('click', () => { badgeFilter = 'premium'; applyGameUserSearch(); });
+  $('g-filter-gold').addEventListener('click', () => { badgeFilter = 'gold'; applyGameUserSearch(); });
+  $('g-filter-all').addEventListener('click', () => { badgeFilter = 'all'; applyGameUserSearch(); });
+
+  async function setAllGold(value) {
+    const buttons = [$('g-gold-on-all'), $('g-gold-off-all')];
+    buttons.forEach(b => b.disabled = true);
+    try {
+      await Promise.all([...users.keys()].map(id => updateDoc(doc(db, 'users', id), { goldBadge: value })));
+      $('g-empty').textContent = value ? 'Sabhi users ka Gold Badge ON kar diya.' : 'Sabhi users ka Gold Badge OFF kar diya.';
+    } catch (e) {
+      console.error(e);
+      alert('Bulk Gold update poora nahi hua: ' + (e && (e.code || e.message) || 'unknown error'));
+    } finally { buttons.forEach(b => b.disabled = false); }
+  }
+  $('g-gold-on-all').addEventListener('click', () => {
+    if (confirm('Kya sabhi users ka Gold Badge ON karna hai?')) setAllGold(true);
+  });
+  $('g-gold-off-all').addEventListener('click', () => {
+    if (confirm('Kya sabhi users ka Gold Badge OFF karna hai?')) setAllGold(false);
+  });
 
   function syncUsers(snap) {
     const list = $('u-list');
@@ -745,6 +787,7 @@ function start() {
     const gl=$('g-list'), gseen=new Set();
     docs.forEach(u=>{let c=gCards.get(u.id);if(!c){c=makeGameUserCard(u.id);gCards.set(u.id,c);}c._fill(u);gl.appendChild(c);gseen.add(u.id);});
     gCards.forEach((c,id)=>{if(!gseen.has(id)){c.remove();gCards.delete(id);}});
+    renderBadgeCounts();
     applyGameUserSearch();
     renderRefLines();
     renderStats();
