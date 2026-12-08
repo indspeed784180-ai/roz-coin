@@ -177,22 +177,14 @@
         <p class="sub" style="margin-bottom:12px">Premium user deposit, withdrawal aur profit ka hisaab.</p>
         <div class="stats" style="margin-bottom:14px">
           <div class="stat"><div class="k">Premium Users</div><div id="pd-count" class="v num">10</div></div>
-          <div class="stat"><div class="k">Total Deposit</div><div id="pd-deposit" class="v num">₹1,791</div></div>
-          <div class="stat"><div class="k">Total Withdrawal</div><div id="pd-withdrawal" class="v num">₹851</div></div>
-          <div class="stat"><div class="k">Manager Commission</div><div id="pd-commission" class="v num">₹95</div></div>
-          <div class="stat"><div class="k">Total Profit</div><div id="pd-profit" class="v num">₹845</div></div>
+          <div class="stat"><div class="k">Total Deposit</div><div id="pd-deposit" class="v num">₹0</div></div>
+          <div class="stat"><div class="k">Total Withdrawal</div><div id="pd-withdrawal" class="v num">₹0</div></div>
+          <div class="stat"><div class="k">Manager Commission</div><div id="pd-commission" class="v num">₹0</div></div>
+          <div class="stat"><div class="k">Total Profit</div><div id="pd-profit" class="v num">₹0</div></div>
         </div>
+        <div class="field"><label for="pd-manager-commission">Manager Commission ₹ (editable)</label><input id="pd-manager-commission" type="number" min="0" step="0.01" value="0"></div>
+        <p id="pd-commission-msg" class="msg" role="status"></p>
         <p class="fine">Profit = Deposit − Withdrawal − Manager Commission</p>
-      </div>
-
-      <div class="panel">
-        <h3 class="display">Opening totals (screenshot)</h3>
-        <p class="sub" style="margin-bottom:12px">Pehle se maujood combined totals. Individual amounts screenshot mein sabke liye nahi diye gaye the.</p>
-        <div class="field"><label for="pd-opening-deposit">Opening Deposit ₹</label><input id="pd-opening-deposit" type="number" min="0" step="0.01" value="1791"></div>
-        <div class="field"><label for="pd-opening-withdrawal">Opening Withdrawal ₹</label><input id="pd-opening-withdrawal" type="number" min="0" step="0.01" value="851"></div>
-        <div class="field"><label for="pd-opening-commission">Manager Commission ₹</label><input id="pd-opening-commission" type="number" min="0" step="0.01" value="95"></div>
-        <p id="pd-opening-msg" class="msg" role="status"></p>
-        <button id="pd-save-opening" type="button" class="btn">Save opening totals</button>
       </div>
 
       <div class="panel">
@@ -201,8 +193,8 @@
           <div class="field"><label for="pd-name">User name</label><input id="pd-name" required maxlength="80" placeholder="Enter name"></div>
           <div class="field"><label for="pd-phone">Mobile number</label><input id="pd-phone" inputmode="numeric" maxlength="20" placeholder="Enter mobile number"></div>
           <div class="field"><label for="pd-date">Entry date</label><input id="pd-date" type="date"></div>
-          <div class="field"><label for="pd-user-deposit">Deposit ₹</label><input id="pd-user-deposit" type="number" min="0" step="0.01" value="0"></div>
-          <div class="field"><label for="pd-user-withdrawal">Withdrawal ₹</label><input id="pd-user-withdrawal" type="number" min="0" step="0.01" value="0"></div>
+          <div class="field"><label for="pd-user-deposit">Deposit ₹</label><input id="pd-user-deposit" type="number" min="0" step="0.01" placeholder="0"></div>
+          <div class="field"><label for="pd-user-withdrawal">Withdrawal ₹</label><input id="pd-user-withdrawal" type="number" min="0" step="0.01" placeholder="0"></div>
           <div class="field"><label for="pd-remarks">Remarks / withdrawal details</label><input id="pd-remarks" maxlength="240" placeholder="Optional details"></div>
           <p id="pd-add-msg" class="msg" role="status"></p>
           <button type="submit" class="btn">Save Premium User</button>
@@ -216,7 +208,7 @@
         <p id="pd-empty" class="empty" hidden>Koi user nahi mila.</p>
         <div class="row-btns" style="margin-top:12px">
           <button id="pd-export" type="button" class="btn ghost">Download CSV</button>
-          <button id="pd-reset" type="button" class="btn ghost">Restore screenshot users</button>
+          <button id="pd-reset" type="button" class="btn ghost">Reset user list</button>
         </div>
       </div>
 
@@ -234,7 +226,7 @@
           <div class="stat"><div class="k">Selected Month Withdrawal</div><div id="pd-month-withdrawal" class="v num">₹0</div></div>
           <div class="stat"><div class="k">Selected Month Net</div><div id="pd-month-net" class="v num">₹0</div></div>
         </div>
-        <p class="fine" style="margin-top:10px">Reports mein date ke saath save ki gayi new/editable entries count hongi. Screenshot ke opening totals ki date available nahi hai, isliye woh month-wise report mein include nahi hain.</p>
+        <p class="fine" style="margin-top:10px">Reports mein sirf date ke saath save ki gayi entries count hongi.</p>
       </div>
     </div>
   </section>
@@ -365,51 +357,49 @@ function start() {
 
 
   /* ---------- profit data (admin-browser local storage) ---------- */
-  const PROFIT_KEY = 'datadesk_profit_data_v1';
+  const PROFIT_KEY = 'datadesk_profit_data_v2';
   const PROFIT_SEED = [
-    { name: 'Ajay Dhakal', phone: '9706343125', deposit: 0, withdrawal: 0, date: '', remarks: 'Withdrawal details: 30+400' },
-    { name: 'Rishabh Sapkota', phone: '8756909806', deposit: 0, withdrawal: 0, date: '', remarks: 'Withdrawal amount not specified' },
-    { name: 'Nabaraj Dhakal', phone: '8822672855', deposit: 0, withdrawal: 0, date: '', remarks: 'Withdrawal amount not specified' },
-    { name: 'Gourav Koirala', phone: '9365885499', deposit: 0, withdrawal: 0, date: '', remarks: 'Withdrawal details: 99' },
-    { name: 'Kunal Dutta', phone: '9395214061', deposit: 0, withdrawal: 0, date: '', remarks: 'Withdrawal amount not specified' },
-    { name: 'Niraj Chetry', phone: '9365326991', deposit: 0, withdrawal: 0, date: '', remarks: 'Withdrawal details: 5+99' },
-    { name: 'Gourav adhikari', phone: '8822428256', deposit: 0, withdrawal: 0, date: '', remarks: 'Withdrawal amount not specified' },
-    { name: 'Sanjib jod', phone: '8822418463', deposit: 0, withdrawal: 0, date: '', remarks: 'Withdrawal amount not specified' },
-    { name: 'Pradip Sharma', phone: '6001198942', deposit: 0, withdrawal: 0, date: '', remarks: 'Withdrawal amount not specified' },
-    { name: 'Aka ga', phone: '8011858425', deposit: 0, withdrawal: 0, date: '', remarks: 'Withdrawal amount not specified' }
+    { name: 'Ajay Dhakal', phone: '9706343125', deposit: '', withdrawal: '', date: '', remarks: '' },
+    { name: 'Rishabh Sapkota', phone: '8756909806', deposit: '', withdrawal: '', date: '', remarks: '' },
+    { name: 'Nabaraj Dhakal', phone: '8822672855', deposit: '', withdrawal: '', date: '', remarks: '' },
+    { name: 'Gourav Koirala', phone: '9365885499', deposit: '', withdrawal: '', date: '', remarks: '' },
+    { name: 'Kunal Dutta', phone: '9395214061', deposit: '', withdrawal: '', date: '', remarks: '' },
+    { name: 'Niraj Chetry', phone: '9365326991', deposit: '', withdrawal: '', date: '', remarks: '' },
+    { name: 'Gourav adhikari', phone: '8822428256', deposit: '', withdrawal: '', date: '', remarks: '' },
+    { name: 'Sanjib jod', phone: '8822418463', deposit: '', withdrawal: '', date: '', remarks: '' },
+    { name: 'Pradip Sharma', phone: '6001198942', deposit: '', withdrawal: '', date: '', remarks: '' },
+    { name: 'Aka ga', phone: '8011858425', deposit: '', withdrawal: '', date: '', remarks: '' }
   ];
   let profitData = loadProfitData();
   function loadProfitData() {
     try {
       const saved = JSON.parse(localStorage.getItem(PROFIT_KEY));
-      if (saved && Array.isArray(saved.users) && saved.opening) return saved;
+      if (saved && Array.isArray(saved.users)) return { users: saved.users, commission: Number(saved.commission) || 0 };
     } catch (e) { console.warn('Profit data local storage unavailable', e); }
-    return { users: PROFIT_SEED.map((u) => ({ ...u })), opening: { deposit: 1791, withdrawal: 851, commission: 95 } };
+    return { users: PROFIT_SEED.map((u) => ({ ...u })), commission: 0 };
   }
   function saveProfitData() {
     try {
       localStorage.setItem(PROFIT_KEY, JSON.stringify(profitData));
-      $('pd-opening-msg').textContent = 'Saved on this browser.';
+      $('pd-commission-msg').textContent = 'Saved on this browser.';
       renderProfitData();
     } catch (e) {
-      $('pd-opening-msg').textContent = 'Browser storage mein save nahi hua. Storage settings check karein.';
+      $('pd-commission-msg').textContent = 'Browser storage mein save nahi hua. Storage settings check karein.';
     }
   }
   function rupees(n) { return '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }); }
   function profitSafeText(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
   function renderProfitData() {
     if (!$('pd-user-list')) return;
-    const dep = Number(profitData.opening.deposit || 0) + profitData.users.reduce((sum, u) => sum + (Number(u.deposit) || 0), 0);
-    const wd = Number(profitData.opening.withdrawal || 0) + profitData.users.reduce((sum, u) => sum + (Number(u.withdrawal) || 0), 0);
-    const commission = Number(profitData.opening.commission || 0);
+    const dep = profitData.users.reduce((sum, u) => sum + (Number(u.deposit) || 0), 0);
+    const wd = profitData.users.reduce((sum, u) => sum + (Number(u.withdrawal) || 0), 0);
+    const commission = Number(profitData.commission || 0);
     $('pd-count').textContent = fmt(profitData.users.length);
     $('pd-deposit').textContent = rupees(dep);
     $('pd-withdrawal').textContent = rupees(wd);
     $('pd-commission').textContent = rupees(commission);
     $('pd-profit').textContent = rupees(dep - wd - commission);
-    $('pd-opening-deposit').value = profitData.opening.deposit;
-    $('pd-opening-withdrawal').value = profitData.opening.withdrawal;
-    $('pd-opening-commission').value = profitData.opening.commission;
+    $('pd-manager-commission').value = profitData.commission || 0;
     const q = ($('pd-search').value || '').trim().toLowerCase();
     const visible = profitData.users.map((u, i) => ({ ...u, _i: i })).filter((u) => (u.name + ' ' + u.phone).toLowerCase().includes(q));
     $('pd-user-list').innerHTML = visible.map((u) => `
@@ -440,14 +430,8 @@ function start() {
     $('pd-month-withdrawal').textContent = rupees(w);
     $('pd-month-net').textContent = rupees(d - w);
   }
-  $('pd-save-opening').addEventListener('click', () => {
-    profitData.opening = {
-      deposit: Math.max(0, Number($('pd-opening-deposit').value) || 0),
-      withdrawal: Math.max(0, Number($('pd-opening-withdrawal').value) || 0),
-      commission: Math.max(0, Number($('pd-opening-commission').value) || 0)
-    };
-    saveProfitData();
-  });
+  $('pd-manager-commission').addEventListener('input', () => { profitData.commission = Math.max(0, Number($('pd-manager-commission').value) || 0); renderProfitData(); });
+  $('pd-manager-commission').addEventListener('change', saveProfitData);
   $('pd-add-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const name = $('pd-name').value.trim();
@@ -458,7 +442,7 @@ function start() {
       withdrawal: Math.max(0, Number($('pd-user-withdrawal').value) || 0),
       remarks: $('pd-remarks').value.trim()
     });
-    e.target.reset(); $('pd-user-deposit').value = 0; $('pd-user-withdrawal').value = 0;
+    e.target.reset();
     $('pd-add-msg').textContent = 'Premium user add ho gaya.';
     saveProfitData();
   });
@@ -491,8 +475,8 @@ function start() {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'premium-profit-data.csv'; a.click(); URL.revokeObjectURL(a.href);
   });
   $('pd-reset').addEventListener('click', () => {
-    if (confirm('Screenshot ke 10 original users restore honge aur Profit Data ki current list replace ho jayegi. Continue?')) {
-      profitData = { users: PROFIT_SEED.map((u) => ({ ...u })), opening: { deposit: 1791, withdrawal: 851, commission: 95 } };
+    if (confirm('Sirf 10 default names aur mobile numbers restore honge. Current Profit Data list replace ho jayegi. Continue?')) {
+      profitData = { users: PROFIT_SEED.map((u) => ({ ...u })), commission: 0 };
       saveProfitData();
     }
   });
