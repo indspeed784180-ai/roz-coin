@@ -119,9 +119,9 @@
     <!-- Refer -->
     <section id="tab-refer" class="wrap" hidden>
       <div id="tg-card" class="tg-card">
-        <div class="tg-title">★ Get a Premium Badge</div>
-        <p class="tg-text">To turn on your Premium Badge, message <a class="tg-user" href="https://t.me/Rozcoin79?text=Hi" target="_blank" rel="noopener">@Rozcoin79</a> on Telegram and send "Hi".</p>
-        <a class="btn block tg-btn" href="https://t.me/Rozcoin79?text=Hi" target="_blank" rel="noopener">Open @Rozcoin79 on Telegram</a>
+        <div id="support-title" class="tg-title">★ Get a Premium Badge</div>
+        <p id="support-text" class="tg-text">Contact our team on WhatsApp to request your Premium Badge.</p>
+        <a id="support-link" class="btn block tg-btn" href="https://wa.me/447385130966?text=Hi" target="_blank" rel="noopener">Get Premium Badge on WhatsApp</a>
       </div>
       <div class="panel">
         <h3 class="display">Refer and earn</h3>
@@ -655,7 +655,14 @@ function start() {
     st.textContent = profile.goldBadge ? 'Gold member' : (prem ? 'Premium member' : 'Not Premium');
     st.className = 'chip ' + (prem ? 'done' : 'cancelled');
     $('prem-lock').hidden = prem;
-    $('tg-card').hidden = prem;
+    $('tg-card').hidden = false;
+    const supportUrl = 'https://wa.me/447385130966?text=Hi';
+    $('support-title').textContent = prem ? '★ Premium Member Support' : '★ Get a Premium Badge';
+    $('support-text').textContent = prem
+      ? 'Need help? Contact our support team directly on WhatsApp.'
+      : 'To request your Premium Badge, contact our team on WhatsApp. A message saying Hi will be ready to send.';
+    $('support-link').href = supportUrl;
+    $('support-link').textContent = prem ? 'Connect for Support' : 'Get Premium Badge on WhatsApp';
     renderTeam(prem, pp);
     const took = profile.premDay === dayKey();
     $('prem-daily').disabled = !prem || took || busy;
