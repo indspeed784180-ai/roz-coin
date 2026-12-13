@@ -690,6 +690,7 @@ function start() {
         const u = users.get(id) || {};
         const next = !u.isPremium;
         const patch = next ? { isPremium: true, premiumSince: serverTimestamp() } : { isPremium: false };
+        if (!next && u.goldBadge) { patch.goldBadge = false; }
         await updateDoc(doc(db, 'users', id), patch);
         msg.style.color = 'var(--ok)';
         msg.textContent = next ? 'Premium ON kar diya.' : 'Premium OFF kar diya.';
@@ -703,6 +704,11 @@ function start() {
       gold.disabled = true;
       try {
         const u = users.get(id) || {};
+        if (!u.isPremium) {
+          msg.style.color = 'var(--warn)';
+          msg.textContent = 'Gold Badge sirf Premium users ko diya ja sakta hai.';
+          return;
+        }
         await updateDoc(doc(db, 'users', id), { goldBadge: !u.goldBadge });
         msg.style.color = 'var(--ok)';
         msg.textContent = 'Gold badge updated.';
@@ -728,6 +734,7 @@ function start() {
       balance.textContent = fmt(u.coins || 0) + ' coins';
       premium.textContent = u.isPremium ? 'Premium OFF karo' : 'Premium ON karo';
       gold.textContent = u.goldBadge ? 'Gold badge OFF karo' : 'Gold badge ON karo';
+      gold.disabled = !u.isPremium;
       li.dataset.search = ((u.name || '') + ' ' + (u.phone || '')).toLowerCase();
     };
     return li;
@@ -796,18 +803,21 @@ function start() {
     const buttons = [$('g-gold-on-all'), $('g-gold-off-all')];
     buttons.forEach(b => b.disabled = true);
     try {
-      await Promise.all([...users.keys()].map(id => updateDoc(doc(db, 'users', id), { goldBadge: value })));
-      $('g-empty').textContent = value ? 'Sabhi users ka Gold Badge ON kar diya.' : 'Sabhi users ka Gold Badge OFF kar diya.';
+      const premiumUsers = [...users.entries()].filter(([, u]) => u.isPremium === true);
+      await Promise.all(premiumUsers.map(([id]) => updateDoc(doc(db, 'users', id), { goldBadge: value })));
+      $('g-empty').textContent = value
+        ? premiumUsers.length + ' Premium users ka Gold Badge ON kar diya.'
+        : premiumUsers.length + ' Premium users ka Gold Badge OFF kar diya.';
     } catch (e) {
       console.error(e);
       alert('Bulk Gold update poora nahi hua: ' + (e && (e.code || e.message) || 'unknown error'));
     } finally { buttons.forEach(b => b.disabled = false); }
   }
   $('g-gold-on-all').addEventListener('click', () => {
-    if (confirm('Kya sabhi users ka Gold Badge ON karna hai?')) setAllGold(true);
+    if (confirm('Sirf Premium Badge wale users ka Gold Badge ON karna hai?')) setAllGold(true);
   });
   $('g-gold-off-all').addEventListener('click', () => {
-    if (confirm('Kya sabhi users ka Gold Badge OFF karna hai?')) setAllGold(false);
+    if (confirm('Sirf Premium Badge wale users ka Gold Badge OFF karna hai?')) setAllGold(false);
   });
 
   function syncUsers(snap) {
