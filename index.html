@@ -31,6 +31,12 @@
   .level-reward { border: 1px solid var(--line); border-radius: 12px; padding: 13px; margin-top: 10px; }
   .level-reward .top { display:flex; justify-content:space-between; gap:8px; align-items:center; }
   .level-reward button { margin-top: 10px; }
+  .header-profile-btn { position:relative; display:inline-flex; align-items:center; justify-content:center; gap:7px; border:1px solid rgba(126,160,255,.45); border-radius:13px; padding:9px 12px; background:linear-gradient(135deg,#263b67,#17243f); color:#f5f8ff; font:700 13px/1 var(--font-body); cursor:pointer; box-shadow:0 4px 14px rgba(35,75,155,.22); white-space:nowrap; }
+  .header-profile-btn:active { transform:scale(.97); }
+  .profile-new { position:absolute; top:-8px; right:-7px; border-radius:7px; padding:3px 5px; background:#ffcf4a; color:#382800; font:800 9px/1 var(--font-body); letter-spacing:.4px; box-shadow:0 2px 6px rgba(0,0,0,.2); }
+  .appbar { display:flex; align-items:center; gap:10px; }
+  .appbar .l { flex:1; min-width:0; }
+  @media (max-width:380px) { .header-profile-btn { padding:8px 9px; gap:5px; } .header-profile-btn svg { width:18px; height:18px; } }
 </style>
 </head>
 <body>
@@ -77,7 +83,11 @@
 
 <div id="screen-main" hidden>
   <header class="appbar">
-    <div class="l"><span class="mark" aria-hidden="true">D</span><span class="t">DataDesk</span></div>
+    <div class="l"><span class="t">DataDesk</span></div>
+    <button id="header-profile-btn" type="button" class="header-profile-btn" aria-label="Open your new profile">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+      <span>Profile</span><span class="profile-new">NEW</span>
+    </button>
     <span id="hdr-name" class="who"></span><span id="profile-badges" class="profile-badges"></span>
   </header>
 
@@ -325,10 +335,6 @@
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7H5a2 2 0 0 1 0-4h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h15V7"/><circle cx="16.5" cy="14" r="1.2"/></svg>
         Wallet
       </button>
-      <button type="button" class="tab" role="tab" data-tab="profile" aria-selected="false">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
-        Profile
-      </button>
     </div>
   </nav>
 </div>
@@ -401,6 +407,8 @@ function setTab(name) {
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
+const headerProfileBtn = $('header-profile-btn');
+if (headerProfileBtn) { headerProfileBtn.addEventListener('click', () => setTab('profile')); }
 
 /* ---------- popup ---------- */
 let lastFocus = null;

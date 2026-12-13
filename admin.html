@@ -125,8 +125,8 @@
           <button id="g-filter-all" type="button" class="stat" style="text-align:left;cursor:pointer"><div class="k">All Users</div><div id="g-count-all" class="v num">0</div></button>
         </div>
         <div class="actions" style="margin:10px 0">
-          <button id="g-gold-on-all" type="button" class="btn sm">Premium users ka Gold ON</button>
-          <button id="g-gold-off-all" type="button" class="btn ghost sm">Premium users ka Gold OFF</button>
+          <button id="g-gold-on-all" type="button" class="btn sm">Sabka Gold ON</button>
+          <button id="g-gold-off-all" type="button" class="btn ghost sm">Sabka Gold OFF</button>
         </div>
         <label for="g-search">User dhoondhein</label><input id="g-search" type="search" placeholder="Naam ya phone number">
         <ul id="g-list" class="cards" style="margin-top:12px"></ul>
@@ -502,6 +502,24 @@ function start() {
     right.append(el('span', 'c-val'), el('small', 'c-rs'));
     top.append(left, right);
 
+    const referralRow = el('div', 'edit-row');
+    const refGrow = el('div', 'grow');
+    const refLabel = el('label', '', 'Successful referrals');
+    refLabel.htmlFor = 'refcount-' + id;
+    const refInput = el('input');
+    refInput.id = 'refcount-' + id;
+    refInput.type = 'number'; refInput.min = '0'; refInput.step = '1'; refInput.inputMode = 'numeric';
+    refGrow.append(refLabel, refInput);
+    const premGrow = el('div', 'grow');
+    const premLabel = el('label', '', 'Premium referrals');
+    premLabel.htmlFor = 'premrefcount-' + id;
+    const premInput = el('input');
+    premInput.id = 'premrefcount-' + id;
+    premInput.type = 'number'; premInput.min = '0'; premInput.step = '1'; premInput.inputMode = 'numeric';
+    premGrow.append(premLabel, premInput);
+    const refSave = el('button', 'btn sm', 'Save referral counts');
+    refSave.type = 'button';
+    referralRow.append(refGrow, premGrow, refSave);
     const row = el('div', 'edit-row');
     const grow = el('div', 'grow');
     const label = el('label', '', 'Coin badlo');
@@ -520,7 +538,28 @@ function start() {
     msg.setAttribute('role', 'status');
     const refl = el('div', 'fine reflines');
     refl.style.whiteSpace = 'pre-line';
-    li.append(top, refl, row, msg);
+    li.append(top, refl, referralRow, row, msg);
+
+    refSave.addEventListener('click', async () => {
+      const refCount = Number(refInput.value);
+      const premRefPremCount = Number(premInput.value);
+      if (refInput.value === '' || premInput.value === '' || !Number.isInteger(refCount) || !Number.isInteger(premRefPremCount) || refCount < 0 || premRefPremCount < 0 || premRefPremCount > refCount || refCount > 10000000) {
+        msg.style.color = 'var(--warn)';
+        msg.textContent = 'Valid counts likhein. Premium referrals, successful referrals se zyada nahi ho sakte.';
+        return;
+      }
+      refSave.disabled = true;
+      msg.style.color = 'var(--ok)';
+      msg.textContent = 'Referral counts save ho rahe hain...';
+      try {
+        await updateDoc(doc(db, 'users', id), { refCount, premRefPremCount });
+        msg.textContent = 'Referral counts successfully update ho gaye.';
+      } catch (ex) {
+        console.error(ex);
+        msg.style.color = 'var(--warn)';
+        msg.textContent = 'Referral counts save nahi hue. Firestore Rules check karein.';
+      } finally { refSave.disabled = false; }
+    });
 
     save.addEventListener('click', async () => {
       const n = Number(input.value);
@@ -552,8 +591,10 @@ function start() {
     card.querySelector('.meta').textContent = 'Code ' + (u.refCode || '-') + ' · Referrals ' + (u.refCount || 0) + ' (claimed ' + (u.refClaimed || 0) + ') · Tasks done ' + (u.totalTasks || 0) + (u.referredBy ? ' · Joined by referral' : '');
     card.querySelector('.c-val').textContent = fmt(u.coins) + ' coin';
     card.querySelector('.c-rs').textContent = '≈ ₹' + ((u.coins || 0) * COIN_TO_RS).toFixed(2);
-    const input = card.querySelector('input');
-    if (document.activeElement !== input) { input.value = u.coins; }
+    const inputs = card.querySelectorAll('input');
+    if (document.activeElement !== inputs[0]) { inputs[0].value = u.refCount || 0; }
+    if (document.activeElement !== inputs[1]) { inputs[1].value = u.premRefPremCount || 0; }
+    if (document.activeElement !== inputs[2]) { inputs[2].value = u.coins; }
     card.dataset.search = ((u.name || '') + ' ' + (u.phone || '')).toLowerCase();
   }
 
@@ -648,9 +689,7 @@ function start() {
       try {
         const u = users.get(id) || {};
         const next = !u.isPremium;
-        const patch = next
-          ? { isPremium: true, premiumSince: serverTimestamp() }
-          : { isPremium: false, goldBadge: false };
+        const patch = next ? { isPremium: true, premiumSince: serverTimestamp() } : { isPremium: false };
         await updateDoc(doc(db, 'users', id), patch);
         msg.style.color = 'var(--ok)';
         msg.textContent = next ? 'Premium ON kar diya.' : 'Premium OFF kar diya.';
@@ -664,11 +703,6 @@ function start() {
       gold.disabled = true;
       try {
         const u = users.get(id) || {};
-        if (!u.isPremium) {
-          msg.style.color = 'var(--warn)';
-          msg.textContent = 'Gold badge ke liye Premium badge zaroori hai.';
-          return;
-        }
         await updateDoc(doc(db, 'users', id), { goldBadge: !u.goldBadge });
         msg.style.color = 'var(--ok)';
         msg.textContent = 'Gold badge updated.';
@@ -694,8 +728,6 @@ function start() {
       balance.textContent = fmt(u.coins || 0) + ' coins';
       premium.textContent = u.isPremium ? 'Premium OFF karo' : 'Premium ON karo';
       gold.textContent = u.goldBadge ? 'Gold badge OFF karo' : 'Gold badge ON karo';
-      gold.disabled = !u.isPremium;
-      gold.title = u.isPremium ? '' : 'Gold badge ke liye Premium badge zaroori hai.';
       li.dataset.search = ((u.name || '') + ' ' + (u.phone || '')).toLowerCase();
     };
     return li;
@@ -764,21 +796,18 @@ function start() {
     const buttons = [$('g-gold-on-all'), $('g-gold-off-all')];
     buttons.forEach(b => b.disabled = true);
     try {
-      const premiumUserIds = [...users.entries()].filter(([, u]) => !!u.isPremium).map(([id]) => id);
-      await Promise.all(premiumUserIds.map(id => updateDoc(doc(db, 'users', id), { goldBadge: value })));
-      $('g-empty').textContent = value
-        ? 'Sabhi Premium users ka Gold Badge ON kar diya.'
-        : 'Sabhi Premium users ka Gold Badge OFF kar diya.';
+      await Promise.all([...users.keys()].map(id => updateDoc(doc(db, 'users', id), { goldBadge: value })));
+      $('g-empty').textContent = value ? 'Sabhi users ka Gold Badge ON kar diya.' : 'Sabhi users ka Gold Badge OFF kar diya.';
     } catch (e) {
       console.error(e);
       alert('Bulk Gold update poora nahi hua: ' + (e && (e.code || e.message) || 'unknown error'));
     } finally { buttons.forEach(b => b.disabled = false); }
   }
   $('g-gold-on-all').addEventListener('click', () => {
-    if (confirm('Kya sabhi Premium users ka Gold Badge ON karna hai?')) setAllGold(true);
+    if (confirm('Kya sabhi users ka Gold Badge ON karna hai?')) setAllGold(true);
   });
   $('g-gold-off-all').addEventListener('click', () => {
-    if (confirm('Kya sabhi Premium users ka Gold Badge OFF karna hai?')) setAllGold(false);
+    if (confirm('Kya sabhi users ka Gold Badge OFF karna hai?')) setAllGold(false);
   });
 
   function syncUsers(snap) {
