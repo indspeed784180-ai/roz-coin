@@ -690,7 +690,6 @@ function start() {
         const u = users.get(id) || {};
         const next = !u.isPremium;
         const patch = next ? { isPremium: true, premiumSince: serverTimestamp() } : { isPremium: false };
-        if (!next && u.goldBadge) { patch.goldBadge = false; }
         await updateDoc(doc(db, 'users', id), patch);
         msg.style.color = 'var(--ok)';
         msg.textContent = next ? 'Premium ON kar diya.' : 'Premium OFF kar diya.';
@@ -803,21 +802,27 @@ function start() {
     const buttons = [$('g-gold-on-all'), $('g-gold-off-all')];
     buttons.forEach(b => b.disabled = true);
     try {
-      const premiumUsers = [...users.entries()].filter(([, u]) => u.isPremium === true);
-      await Promise.all(premiumUsers.map(([id]) => updateDoc(doc(db, 'users', id), { goldBadge: value })));
+      const entries = [...users.entries()];
+      // ON: only Premium users. OFF: clear Gold from everyone, including
+      // non-Premium accounts that may have received an incorrect Gold badge earlier.
+      const targets = value
+        ? entries.filter(([, u]) => u.isPremium === true && u.goldBadge !== true)
+        : entries.filter(([, u]) => u.goldBadge === true);
+      await Promise.all(targets.map(([id]) => updateDoc(doc(db, 'users', id), { goldBadge: value })));
+      const premiumCount = entries.filter(([, u]) => u.isPremium === true).length;
       $('g-empty').textContent = value
-        ? premiumUsers.length + ' Premium users ka Gold Badge ON kar diya.'
-        : premiumUsers.length + ' Premium users ka Gold Badge OFF kar diya.';
+        ? targets.length + ' Premium users ka Gold Badge ON kiya. Non-Premium users unchanged rahe.'
+        : targets.length + ' users ka Gold Badge OFF kiya. Ab kisi non-Premium user ke paas Gold nahi rahega.';
     } catch (e) {
       console.error(e);
       alert('Bulk Gold update poora nahi hua: ' + (e && (e.code || e.message) || 'unknown error'));
     } finally { buttons.forEach(b => b.disabled = false); }
   }
   $('g-gold-on-all').addEventListener('click', () => {
-    if (confirm('Sirf Premium Badge wale users ka Gold Badge ON karna hai?')) setAllGold(true);
+    if (confirm('Gold Badge sirf Premium Badge ON users ko dena hai?')) setAllGold(true);
   });
   $('g-gold-off-all').addEventListener('click', () => {
-    if (confirm('Sirf Premium Badge wale users ka Gold Badge OFF karna hai?')) setAllGold(false);
+    if (confirm('Sabhi users ka Gold Badge OFF karna hai? Isse galti se non-Premium users ko mila Gold bhi remove ho jayega.')) setAllGold(false);
   });
 
   function syncUsers(snap) {
