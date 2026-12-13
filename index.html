@@ -145,6 +145,11 @@
         <p class="tg-text">To turn on your Premium Badge, message <a class="tg-user" href="https://t.me/Rozcoin79?text=Hi" target="_blank" rel="noopener">@Rozcoin79</a> on Telegram and send "Hi".</p>
         <a class="btn block tg-btn" href="https://t.me/Rozcoin79?text=Hi" target="_blank" rel="noopener">Open @Rozcoin79 on Telegram</a>
       </div>
+      <div id="support-card" class="tg-card" hidden>
+        <div class="tg-title">★ Premium Support</div>
+        <p class="tg-text">Need help? Contact our support team on Telegram.</p>
+        <a class="btn block tg-btn" href="https://t.me/Rozcoin79?text=Hi" target="_blank" rel="noopener">Connect for Support</a>
+      </div>
       <div class="panel">
         <h3 class="display">Refer and earn</h3>
         <p class="sub">Share your code with friends. A referral counts when your friend registers with your code and completes 5 tasks.</p>
@@ -780,6 +785,7 @@ function start() {
     st.className = 'chip ' + (prem ? 'done' : 'cancelled');
     $('prem-lock').hidden = prem;
     $('tg-card').hidden = prem;
+    $('support-card').hidden = !prem;
     renderTeam(prem, pp);
     const took = profile.premDay === dayKey();
     $('prem-daily').disabled = !prem || took || busy;
