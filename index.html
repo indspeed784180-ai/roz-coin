@@ -157,7 +157,7 @@
         <div class="payment-detail"><strong>Payee Name</strong><span id="sub-payee">—</span></div>
         <a id="sub-pay-now" class="subscription-pay-btn" href="#">Pay Now with UPI App</a>
         <label for="sub-utr">Payment UTR / Reference Number</label>
-        <input id="sub-utr" type="text" maxlength="40" autocomplete="off" placeholder="Enter UTR after payment">
+        <input id="sub-utr" type="text" inputmode="numeric" pattern="[0-9]{12}" maxlength="12" autocomplete="off" placeholder="Enter 12-digit UTR after payment">
         <button id="sub-submit" type="button" class="btn gold block" style="margin-top:10px">I Have Paid — Submit UTR</button>
         <p id="sub-message" class="fine" role="status" aria-live="polite" style="margin-top:9px"></p>
       </div>
@@ -1120,12 +1120,16 @@ function start() {
     if (safeUrl) { $('support-link').href = safeUrl; }
   }
 
+  $('sub-utr').addEventListener('input', () => {
+    $('sub-utr').value = $('sub-utr').value.replace(/\D/g, '').slice(0, 12);
+  });
+
   $('sub-submit').addEventListener('click', async () => {
     if (busy || !profile) { return; }
     const msg = $('sub-message');
-    const utr = $('sub-utr').value.trim().toUpperCase().replace(/\s+/g, '');
-    if (!utr || !/^[A-Z0-9-]{6,40}$/.test(utr)) {
-      msg.textContent = 'Enter a valid UTR / payment reference number.';
+    const utr = $('sub-utr').value.trim();
+    if (!/^\d{12}$/.test(utr)) {
+      msg.textContent = 'UTR must contain exactly 12 digits (numbers only).';
       $('sub-utr').focus();
       return;
     }
