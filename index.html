@@ -13,14 +13,20 @@
   .dots { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0 8px; }
   .dots span { width: 28px; height: 28px; border-radius: 50%; border: 2.5px solid var(--line); display: grid; place-items: center; font-size: 15px; font-weight: 800; color: var(--accent-ink); }
   .dots span.on { background: var(--ok); border-color: var(--ok); }
-  .subscription-card, .support-card { border: 1.5px solid var(--line); border-radius: 14px; padding: 15px; margin-bottom: 14px; background: #fff; }
-  .subscription-card { border-color: #d6a52b; background: linear-gradient(135deg,#fff8df,#fff); }
+  .subscription-card, .support-card { border:1.5px solid #53627d; border-radius:16px; padding:16px; margin-bottom:14px; background:#172238; color:#f4f7ff; box-shadow:0 8px 22px rgba(0,0,0,.18); }
+  .subscription-card { border-color:#e4b544; background:linear-gradient(145deg,#202b40,#121c30); color:#f7f9ff; }
   .subscription-card[hidden], .support-card[hidden] { display:none; }
-  .subscription-title { font-weight:800; font-size:17px; margin-bottom:7px; }
-  .subscription-info { line-height:1.55; margin:0 0 10px; }
-  .payment-detail { border:1px solid var(--line); border-radius:10px; padding:10px; margin:8px 0; overflow-wrap:anywhere; }
-  .payment-detail strong { display:block; margin-bottom:3px; }
-  .support-card a { display:block; text-align:center; text-decoration:none; }
+  .subscription-title { font-weight:800; font-size:18px; margin-bottom:8px; color:#fff; }
+  .subscription-info { line-height:1.6; margin:0 0 12px; color:#dce5f5; }
+  .payment-detail { border:1px solid #52617a; border-radius:11px; padding:11px; margin:9px 0; overflow-wrap:anywhere; background:#0e192d; color:#f5f7fc; }
+  .payment-detail strong { display:block; margin-bottom:4px; color:#c8d5ea; }
+  .payment-detail span { color:#fff; font-weight:600; }
+  .subscription-card label { display:block; color:#e6edf9; margin:12px 0 6px; font-weight:600; }
+  .subscription-card input { background:#0c172a !important; color:#fff !important; border:1px solid #65738d !important; }
+  .subscription-card input::placeholder { color:#9eabc0; }
+  .subscription-card .btn.gold { background:#ffc247; color:#201707; border:0; font-weight:800; }
+  .subscription-pay-btn { display:block; width:100%; text-align:center; text-decoration:none; box-sizing:border-box; margin:13px 0 10px; padding:15px 12px; border-radius:12px; background:#ffc247; color:#201707; font-weight:800; font-size:16px; }
+  .support-card a { display:block; text-align:center; text-decoration:none; color:#fff; }
   .profile-hero { border: 2px solid var(--line); border-radius: 18px; padding: 18px; margin-bottom: 14px; background: linear-gradient(135deg, #f4f6fa, #ffffff); color: #172033; }
   .profile-hero.silver { background: linear-gradient(135deg, #e8edf2, #ffffff); border-color: #aab4c0; }
   .profile-hero.gold { background: linear-gradient(135deg, #fff0bd, #fffdf5); border-color: #d6a52b; }
@@ -149,9 +155,10 @@
         <div class="payment-detail"><strong>Plan Duration</strong><span id="sub-duration">—</span></div>
         <div class="payment-detail"><strong>UPI ID</strong><span id="sub-upi">—</span></div>
         <div class="payment-detail"><strong>Payee Name</strong><span id="sub-payee">—</span></div>
+        <a id="sub-pay-now" class="subscription-pay-btn" href="#">Pay Now with UPI App</a>
         <label for="sub-utr">Payment UTR / Reference Number</label>
         <input id="sub-utr" type="text" maxlength="40" autocomplete="off" placeholder="Enter UTR after payment">
-        <button id="sub-submit" type="button" class="btn gold block" style="margin-top:10px">Submit Payment for Verification</button>
+        <button id="sub-submit" type="button" class="btn gold block" style="margin-top:10px">I Have Paid — Submit UTR</button>
         <p id="sub-message" class="fine" role="status" aria-live="polite" style="margin-top:9px"></p>
       </div>
       <div id="support-card" class="support-card" hidden>
@@ -1090,13 +1097,15 @@ function start() {
     const days = Number(settings.planLengthDays || 0);
     const upi = String(settings.paymentUpiId || '').trim();
     const payee = String(settings.payeeName || '').trim();
-    const enabled = profile && profile.isPremium !== true && price > 0 && days > 0 && upi;
+    const enabled = profile && price > 0 && days > 0 && upi;
     card.hidden = !enabled;
     if (!enabled) { return; }
     $('sub-price').textContent = '₹' + price.toLocaleString('en-IN');
     $('sub-duration').textContent = days + ' days';
     $('sub-upi').textContent = upi;
     $('sub-payee').textContent = payee || 'Not specified';
+    const params = new URLSearchParams({ pa: upi, pn: payee || 'Rozcoin', am: price.toFixed(2), cu: 'INR', tn: 'Rozcoin Premium ' + days + ' days' });
+    $('sub-pay-now').href = 'upi://pay?' + params.toString();
   }
 
   function renderSupport() {
@@ -1112,7 +1121,7 @@ function start() {
   }
 
   $('sub-submit').addEventListener('click', async () => {
-    if (busy || !profile || profile.isPremium === true) { return; }
+    if (busy || !profile) { return; }
     const msg = $('sub-message');
     const utr = $('sub-utr').value.trim().toUpperCase().replace(/\s+/g, '');
     if (!utr || !/^[A-Z0-9-]{6,40}$/.test(utr)) {
@@ -1145,7 +1154,7 @@ function start() {
         submittedAt: serverTimestamp()
       });
       await b.commit();
-      msg.textContent = 'Payment reference submitted. Premium will be activated after admin verification.';
+      msg.textContent = 'UTR submitted. Your plan will be renewed/activated after admin verification.';
       $('sub-utr').value = '';
     } catch (ex) {
       console.error(ex);
