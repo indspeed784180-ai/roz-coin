@@ -157,6 +157,23 @@
       </div>
 
       <div class="panel">
+        <h3 class="display">App settings</h3>
+        <p class="sub" style="margin-bottom:12px">Yahan se subscription aur support ki details khud update kar sakte hain. Save karte hi settings app mein update hongi.</p>
+        <div class="grid">
+          <div class="field"><label for="sub-price">Subscription price (₹)</label><input id="sub-price" type="number" min="1" max="100000" step="1" inputmode="numeric" placeholder="99"></div>
+          <div class="field"><label for="sub-days">Plan length (days)</label><input id="sub-days" type="number" min="1" max="3650" step="1" inputmode="numeric" placeholder="30"></div>
+        </div>
+        <div class="field"><label for="pay-upi">UPI ID for payments</label><input id="pay-upi" type="text" maxlength="100" placeholder="yourname@upi"></div>
+        <div class="field"><label for="payee-name">Payee name</label><input id="payee-name" type="text" maxlength="100" placeholder="Your name / business name"></div>
+        <div class="field"><label for="support-wa">Support WhatsApp number (country code ke saath, digits only)</label><input id="support-wa" type="text" maxlength="20" inputmode="numeric" placeholder="91XXXXXXXXXX"></div>
+        <div class="field"><label for="support-email">Support email</label><input id="support-email" type="email" maxlength="150" placeholder="support@example.com"></div>
+        <div class="field"><label for="support-url">Connect for Support link (WhatsApp / Telegram / any URL)</label><input id="support-url" type="url" maxlength="500" placeholder="https://wa.me/... or https://t.me/..."></div>
+        <div class="field"><label for="app-announcement">Announcement (shown on user's home screen)</label><textarea id="app-announcement" rows="4" maxlength="500" placeholder="Write an announcement..."></textarea></div>
+        <button id="app-settings-save" type="button" class="btn" style="margin-top:12px">Save settings</button>
+        <p id="app-settings-note" class="msg" role="status"></p>
+      </div>
+
+      <div class="panel">
         <h3 class="display">New popup</h3>
         <form id="pp-form" novalidate>
           <div class="field">
@@ -703,11 +720,6 @@ function start() {
       gold.disabled = true;
       try {
         const u = users.get(id) || {};
-        if (!u.isPremium) {
-          msg.style.color = 'var(--warn)';
-          msg.textContent = 'Gold Badge sirf Premium users ko diya ja sakta hai.';
-          return;
-        }
         await updateDoc(doc(db, 'users', id), { goldBadge: !u.goldBadge });
         msg.style.color = 'var(--ok)';
         msg.textContent = 'Gold badge updated.';
@@ -733,7 +745,6 @@ function start() {
       balance.textContent = fmt(u.coins || 0) + ' coins';
       premium.textContent = u.isPremium ? 'Premium OFF karo' : 'Premium ON karo';
       gold.textContent = u.goldBadge ? 'Gold badge OFF karo' : 'Gold badge ON karo';
-      gold.disabled = !u.isPremium;
       li.dataset.search = ((u.name || '') + ' ' + (u.phone || '')).toLowerCase();
     };
     return li;
@@ -802,27 +813,18 @@ function start() {
     const buttons = [$('g-gold-on-all'), $('g-gold-off-all')];
     buttons.forEach(b => b.disabled = true);
     try {
-      const entries = [...users.entries()];
-      // ON: only Premium users. OFF: clear Gold from everyone, including
-      // non-Premium accounts that may have received an incorrect Gold badge earlier.
-      const targets = value
-        ? entries.filter(([, u]) => u.isPremium === true && u.goldBadge !== true)
-        : entries.filter(([, u]) => u.goldBadge === true);
-      await Promise.all(targets.map(([id]) => updateDoc(doc(db, 'users', id), { goldBadge: value })));
-      const premiumCount = entries.filter(([, u]) => u.isPremium === true).length;
-      $('g-empty').textContent = value
-        ? targets.length + ' Premium users ka Gold Badge ON kiya. Non-Premium users unchanged rahe.'
-        : targets.length + ' users ka Gold Badge OFF kiya. Ab kisi non-Premium user ke paas Gold nahi rahega.';
+      await Promise.all([...users.keys()].map(id => updateDoc(doc(db, 'users', id), { goldBadge: value })));
+      $('g-empty').textContent = value ? 'Sabhi users ka Gold Badge ON kar diya.' : 'Sabhi users ka Gold Badge OFF kar diya.';
     } catch (e) {
       console.error(e);
       alert('Bulk Gold update poora nahi hua: ' + (e && (e.code || e.message) || 'unknown error'));
     } finally { buttons.forEach(b => b.disabled = false); }
   }
   $('g-gold-on-all').addEventListener('click', () => {
-    if (confirm('Gold Badge sirf Premium Badge ON users ko dena hai?')) setAllGold(true);
+    if (confirm('Kya sabhi users ka Gold Badge ON karna hai?')) setAllGold(true);
   });
   $('g-gold-off-all').addEventListener('click', () => {
-    if (confirm('Sabhi users ka Gold Badge OFF karna hai? Isse galti se non-Premium users ko mila Gold bhi remove ho jayega.')) setAllGold(false);
+    if (confirm('Kya sabhi users ka Gold Badge OFF karna hai?')) setAllGold(false);
   });
 
   function syncUsers(snap) {
@@ -876,6 +878,20 @@ function start() {
     if (document.activeElement !== $('wd-msg')) { $('wd-msg').value = settings.withdrawalsMessage || ''; }
     const pop = settings.popup;
     if (document.activeElement !== $('pn-team')) { $('pn-team').value = settings.premTeamNeed || 3; }
+    const appFields = {
+      'sub-price': settings.subscriptionPrice ?? 99,
+      'sub-days': settings.planLengthDays ?? 30,
+      'pay-upi': settings.paymentUpiId || '',
+      'payee-name': settings.payeeName || '',
+      'support-wa': settings.supportWhatsApp || '',
+      'support-email': settings.supportEmail || '',
+      'support-url': settings.supportUrl || '',
+      'app-announcement': settings.announcement || ''
+    };
+    Object.entries(appFields).forEach(([id, value]) => {
+      const el = $(id);
+      if (document.activeElement !== el) el.value = value;
+    });
     $('pp-live').textContent = pop && pop.id ? 'Live on the app now: ' + (pop.title || '(no title)') : 'No popup is live on the app.';
     renderBanners();
   }
@@ -917,6 +933,34 @@ function start() {
     $('wd-save').disabled = true;
     await saveSettings({ withdrawalsMessage: $('wd-msg').value.trim() }, $('wd-note'), 'Message saved.');
     $('wd-save').disabled = false;
+  });
+
+  $('app-settings-save').addEventListener('click', async () => {
+    const price = Number($('sub-price').value);
+    const days = Number($('sub-days').value);
+    const upi = $('pay-upi').value.trim();
+    const payee = $('payee-name').value.trim();
+    const wa = $('support-wa').value.trim();
+    const email = $('support-email').value.trim();
+    const supportUrl = $('support-url').value.trim();
+    const announcement = $('app-announcement').value.trim();
+    const note = $('app-settings-note');
+    if (!Number.isInteger(price) || price < 1 || price > 100000) {
+      note.style.color = 'var(--warn)'; note.textContent = 'Subscription price 1 se 100000 ke beech rakhein.'; return;
+    }
+    if (!Number.isInteger(days) || days < 1 || days > 3650) {
+      note.style.color = 'var(--warn)'; note.textContent = 'Plan length 1 se 3650 days ke beech rakhein.'; return;
+    }
+    if (supportUrl && !/^https:\/\//i.test(supportUrl)) {
+      note.style.color = 'var(--warn)'; note.textContent = 'Support link https:// se shuru hona chahiye.'; return;
+    }
+    $('app-settings-save').disabled = true;
+    await saveSettings({
+      subscriptionPrice: price, planLengthDays: days, paymentUpiId: upi,
+      payeeName: payee, supportWhatsApp: wa, supportEmail: email,
+      supportUrl, announcement
+    }, note, 'App settings saved successfully.');
+    $('app-settings-save').disabled = false;
   });
 
   $('pp-form').addEventListener('submit', async (e) => {
