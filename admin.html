@@ -89,6 +89,7 @@
 
     <div class="tabs" role="tablist">
       <button id="tab-w" type="button" class="btn" role="tab" aria-selected="true">Withdrawal requests</button>
+      <button id="tab-pay" type="button" class="btn" role="tab" aria-selected="false">Premium Payments</button>
       <button id="tab-u" type="button" class="btn" role="tab" aria-selected="false">Users</button>
       <button id="tab-s" type="button" class="btn" role="tab" aria-selected="false">Popup and settings</button>
       <button id="tab-g" type="button" class="btn" role="tab" aria-selected="false">Premium & Badges</button>
@@ -104,6 +105,15 @@
       </div>
       <ul id="w-list" class="cards"></ul>
       <p id="w-empty" class="empty" hidden>Is filter mein koi request nahi hai.</p>
+    </div>
+
+    <div id="pane-pay" class="wrap wide" hidden>
+      <div class="panel">
+        <h3 class="display">Premium Payment Requests</h3>
+        <p class="sub">UTR ko apne UPI/bank statement mein verify karne ke baad hi Approve karein.</p>
+        <ul id="pay-list" class="cards"></ul>
+        <p id="pay-empty" class="empty" hidden>Abhi koi payment request nahi hai.</p>
+      </div>
     </div>
 
     <div id="pane-u" class="wrap wide" hidden>
@@ -157,20 +167,14 @@
       </div>
 
       <div class="panel">
-        <h3 class="display">App settings</h3>
-        <p class="sub" style="margin-bottom:12px">Yahan se subscription aur support ki details khud update kar sakte hain. Save karte hi settings app mein update hongi.</p>
-        <div class="grid">
-          <div class="field"><label for="sub-price">Subscription price (₹)</label><input id="sub-price" type="number" min="1" max="100000" step="1" inputmode="numeric" placeholder="99"></div>
-          <div class="field"><label for="sub-days">Plan length (days)</label><input id="sub-days" type="number" min="1" max="3650" step="1" inputmode="numeric" placeholder="30"></div>
-        </div>
-        <div class="field"><label for="pay-upi">UPI ID for payments</label><input id="pay-upi" type="text" maxlength="100" placeholder="yourname@upi"></div>
-        <div class="field"><label for="payee-name">Payee name</label><input id="payee-name" type="text" maxlength="100" placeholder="Your name / business name"></div>
-        <div class="field"><label for="support-wa">Support WhatsApp number (country code ke saath, digits only)</label><input id="support-wa" type="text" maxlength="20" inputmode="numeric" placeholder="91XXXXXXXXXX"></div>
-        <div class="field"><label for="support-email">Support email</label><input id="support-email" type="email" maxlength="150" placeholder="support@example.com"></div>
-        <div class="field"><label for="support-url">Connect for Support link (WhatsApp / Telegram / any URL)</label><input id="support-url" type="url" maxlength="500" placeholder="https://wa.me/... or https://t.me/..."></div>
-        <div class="field"><label for="app-announcement">Announcement (shown on user's home screen)</label><textarea id="app-announcement" rows="4" maxlength="500" placeholder="Write an announcement..."></textarea></div>
-        <button id="app-settings-save" type="button" class="btn" style="margin-top:12px">Save settings</button>
-        <p id="app-settings-note" class="msg" role="status"></p>
+        <h3 class="display">Premium Subscription & Support</h3>
+        <div class="field"><label for="sub-price-admin">Subscription Amount (₹)</label><input id="sub-price-admin" type="number" min="1" step="1" placeholder="99"></div>
+        <div class="field"><label for="sub-days-admin">Plan Duration (days)</label><input id="sub-days-admin" type="number" min="1" max="3650" step="1" placeholder="30"></div>
+        <div class="field"><label for="sub-upi-admin">UPI ID</label><input id="sub-upi-admin" type="text" maxlength="100" placeholder="name@bank"></div>
+        <div class="field"><label for="sub-payee-admin">Payee Name</label><input id="sub-payee-admin" type="text" maxlength="80" placeholder="ROZCOIN"></div>
+        <div class="field"><label for="support-url-admin">Support URL (WhatsApp / Telegram / other)</label><input id="support-url-admin" type="url" maxlength="500" placeholder="https://wa.me/... or https://t.me/..."></div>
+        <button id="sub-settings-save" type="button" class="btn">Save Subscription Settings</button>
+        <p id="sub-settings-note" class="msg" role="status"></p>
       </div>
 
       <div class="panel">
@@ -263,7 +267,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
-  getFirestore, collection, doc, onSnapshot, updateDoc, runTransaction, increment, serverTimestamp, setDoc, addDoc, deleteDoc
+  getFirestore, collection, doc, onSnapshot, updateDoc, runTransaction, increment, serverTimestamp, setDoc, addDoc, deleteDoc, Timestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig, COIN_TO_RS } from "./firebase-config.js";
 
@@ -298,6 +302,7 @@ function start() {
 
   const users = new Map();
   const wds = new Map();
+  const payments = new Map();
   const userCards = new Map();
   const wCards = new Map();
   const gCards = new Map();
@@ -342,10 +347,69 @@ function start() {
     };
     unsubs.push(onSnapshot(collection(db, 'users'), syncUsers, onErr));
     unsubs.push(onSnapshot(collection(db, 'withdrawals'), syncWithdrawals, onErr));
+    unsubs.push(onSnapshot(collection(db, 'premiumPayments'), syncPayments, onErr));
     unsubs.push(onSnapshot(doc(db, 'settings', 'app'), syncSettings, onErr));
     unsubs.push(onSnapshot(collection(db, 'banners'), syncBanners, onErr));
     unsubs.push(onSnapshot(collection(db, 'referrals'), (snap) => { referrals.clear(); snap.docs.forEach((d) => referrals.set(d.id, d.data())); renderRefLines(); }, onErr));
   });
+
+  /* ---------- premium payment verification ---------- */
+  function syncPayments(snap) {
+    payments.clear();
+    snap.docs.forEach((d) => payments.set(d.id, d.data()));
+    renderPayments();
+  }
+  function renderPayments() {
+    const list = $('pay-list'); list.replaceChildren();
+    const rows = [...payments.entries()].sort((a,b) => ms(b[1].submittedAt) - ms(a[1].submittedAt));
+    rows.forEach(([id, p]) => {
+      const li = el('li', 'card');
+      const top = el('div', 'card-top');
+      const left = el('div');
+      left.append(el('div','name',p.name || 'User'), el('div','fine', 'Phone: ' + (p.phone || '—')),
+        el('div','fine','UID: ' + (p.uid || '—')), el('div','fine','UTR: ' + (p.utr || id)),
+        el('div','fine','Amount: ₹' + fmt(p.amount) + ' · Plan: ' + fmt(p.planLengthDays) + ' days'),
+        el('div','fine','Submitted: ' + when(p.submittedAt)));
+      top.append(left, el('strong','coins',String(p.status || 'pending').toUpperCase())); li.append(top);
+      if ((p.status || 'pending') === 'pending') {
+        const actions = el('div','actions');
+        const approve = el('button','btn','Approve'); approve.type='button';
+        const reject = el('button','btn ghost','Reject'); reject.type='button';
+        approve.addEventListener('click', () => decidePayment(id, p, 'approved', approve, reject));
+        reject.addEventListener('click', () => decidePayment(id, p, 'rejected', reject, approve));
+        actions.append(approve,reject); li.append(actions);
+      }
+      list.append(li);
+    });
+    $('pay-empty').hidden = rows.length > 0;
+  }
+  async function decidePayment(id, payment, decision, button, other) {
+    if (!payment.uid || !payment.amount || !payment.planLengthDays) { alert('Payment record incomplete.'); return; }
+    const confirmText = decision === 'approved' ? 'UPI/bank statement mein payment verify kar liya?' : 'Is payment request ko reject karna hai?';
+    if (!confirm(confirmText)) return;
+    button.disabled = true; if (other) other.disabled = true;
+    try {
+      await runTransaction(db, async (tx) => {
+        const pref = doc(db, 'premiumPayments', id);
+        const ps = await tx.get(pref);
+        if (!ps.exists() || ps.data().status !== 'pending') throw new Error('This request is already processed.');
+        const p = ps.data();
+        if (decision === 'approved') {
+          const uref = doc(db, 'users', p.uid);
+          const us = await tx.get(uref);
+          if (!us.exists()) throw new Error('User account not found.');
+          const now = new Date();
+          const currentExpiry = us.data().premiumExpiresAt && us.data().premiumExpiresAt.toDate ? us.data().premiumExpiresAt.toDate() : null;
+          const start = currentExpiry && currentExpiry > now ? currentExpiry : now;
+          const expiry = new Date(start.getTime() + Number(p.planLengthDays) * 86400000);
+          tx.update(uref, { isPremium: true, premiumSince: serverTimestamp(), premiumExpiresAt: Timestamp.fromDate(expiry), premiumUntil: expiry.toISOString() });
+        }
+        tx.update(pref, { status: decision, reviewedAt: serverTimestamp(), reviewedBy: auth.currentUser.email || '' });
+      });
+      alert(decision === 'approved' ? 'Payment approved. Premium activated.' : 'Payment rejected.');
+    } catch (ex) { console.error(ex); alert(ex.message || 'Could not process payment.'); }
+    finally { button.disabled = false; if (other) other.disabled = false; }
+  }
 
   /* ---------- stats ---------- */
   function renderStats() {
@@ -362,12 +426,13 @@ function start() {
 
   /* ---------- tabs ---------- */
   function setTab(which) {
-    ['w', 'u', 's', 'g', 'p'].forEach((t) => {
+    ['w', 'pay', 'u', 's', 'g', 'p'].forEach((t) => {
       $('tab-' + t).setAttribute('aria-selected', t === which ? 'true' : 'false');
       $('pane-' + t).hidden = t !== which;
     });
   }
   $('tab-w').addEventListener('click', () => setTab('w'));
+  $('tab-pay').addEventListener('click', () => setTab('pay'));
   $('tab-u').addEventListener('click', () => setTab('u'));
   $('tab-s').addEventListener('click', () => setTab('s'));
   $('tab-g').addEventListener('click', () => setTab('g'));
@@ -519,24 +584,6 @@ function start() {
     right.append(el('span', 'c-val'), el('small', 'c-rs'));
     top.append(left, right);
 
-    const referralRow = el('div', 'edit-row');
-    const refGrow = el('div', 'grow');
-    const refLabel = el('label', '', 'Successful referrals');
-    refLabel.htmlFor = 'refcount-' + id;
-    const refInput = el('input');
-    refInput.id = 'refcount-' + id;
-    refInput.type = 'number'; refInput.min = '0'; refInput.step = '1'; refInput.inputMode = 'numeric';
-    refGrow.append(refLabel, refInput);
-    const premGrow = el('div', 'grow');
-    const premLabel = el('label', '', 'Premium referrals');
-    premLabel.htmlFor = 'premrefcount-' + id;
-    const premInput = el('input');
-    premInput.id = 'premrefcount-' + id;
-    premInput.type = 'number'; premInput.min = '0'; premInput.step = '1'; premInput.inputMode = 'numeric';
-    premGrow.append(premLabel, premInput);
-    const refSave = el('button', 'btn sm', 'Save referral counts');
-    refSave.type = 'button';
-    referralRow.append(refGrow, premGrow, refSave);
     const row = el('div', 'edit-row');
     const grow = el('div', 'grow');
     const label = el('label', '', 'Coin badlo');
@@ -555,28 +602,7 @@ function start() {
     msg.setAttribute('role', 'status');
     const refl = el('div', 'fine reflines');
     refl.style.whiteSpace = 'pre-line';
-    li.append(top, refl, referralRow, row, msg);
-
-    refSave.addEventListener('click', async () => {
-      const refCount = Number(refInput.value);
-      const premRefPremCount = Number(premInput.value);
-      if (refInput.value === '' || premInput.value === '' || !Number.isInteger(refCount) || !Number.isInteger(premRefPremCount) || refCount < 0 || premRefPremCount < 0 || premRefPremCount > refCount || refCount > 10000000) {
-        msg.style.color = 'var(--warn)';
-        msg.textContent = 'Valid counts likhein. Premium referrals, successful referrals se zyada nahi ho sakte.';
-        return;
-      }
-      refSave.disabled = true;
-      msg.style.color = 'var(--ok)';
-      msg.textContent = 'Referral counts save ho rahe hain...';
-      try {
-        await updateDoc(doc(db, 'users', id), { refCount, premRefPremCount });
-        msg.textContent = 'Referral counts successfully update ho gaye.';
-      } catch (ex) {
-        console.error(ex);
-        msg.style.color = 'var(--warn)';
-        msg.textContent = 'Referral counts save nahi hue. Firestore Rules check karein.';
-      } finally { refSave.disabled = false; }
-    });
+    li.append(top, refl, row, msg);
 
     save.addEventListener('click', async () => {
       const n = Number(input.value);
@@ -608,10 +634,8 @@ function start() {
     card.querySelector('.meta').textContent = 'Code ' + (u.refCode || '-') + ' · Referrals ' + (u.refCount || 0) + ' (claimed ' + (u.refClaimed || 0) + ') · Tasks done ' + (u.totalTasks || 0) + (u.referredBy ? ' · Joined by referral' : '');
     card.querySelector('.c-val').textContent = fmt(u.coins) + ' coin';
     card.querySelector('.c-rs').textContent = '≈ ₹' + ((u.coins || 0) * COIN_TO_RS).toFixed(2);
-    const inputs = card.querySelectorAll('input');
-    if (document.activeElement !== inputs[0]) { inputs[0].value = u.refCount || 0; }
-    if (document.activeElement !== inputs[1]) { inputs[1].value = u.premRefPremCount || 0; }
-    if (document.activeElement !== inputs[2]) { inputs[2].value = u.coins; }
+    const input = card.querySelector('input');
+    if (document.activeElement !== input) { input.value = u.coins; }
     card.dataset.search = ((u.name || '') + ' ' + (u.phone || '')).toLowerCase();
   }
 
@@ -878,20 +902,11 @@ function start() {
     if (document.activeElement !== $('wd-msg')) { $('wd-msg').value = settings.withdrawalsMessage || ''; }
     const pop = settings.popup;
     if (document.activeElement !== $('pn-team')) { $('pn-team').value = settings.premTeamNeed || 3; }
-    const appFields = {
-      'sub-price': settings.subscriptionPrice ?? 99,
-      'sub-days': settings.planLengthDays ?? 30,
-      'pay-upi': settings.paymentUpiId || '',
-      'payee-name': settings.payeeName || '',
-      'support-wa': settings.supportWhatsApp || '',
-      'support-email': settings.supportEmail || '',
-      'support-url': settings.supportUrl || '',
-      'app-announcement': settings.announcement || ''
-    };
-    Object.entries(appFields).forEach(([id, value]) => {
-      const el = $(id);
-      if (document.activeElement !== el) el.value = value;
-    });
+    if (document.activeElement !== $('sub-price-admin')) { $('sub-price-admin').value = settings.subscriptionPrice || ''; }
+    if (document.activeElement !== $('sub-days-admin')) { $('sub-days-admin').value = settings.planLengthDays || ''; }
+    if (document.activeElement !== $('sub-upi-admin')) { $('sub-upi-admin').value = settings.paymentUpiId || ''; }
+    if (document.activeElement !== $('sub-payee-admin')) { $('sub-payee-admin').value = settings.payeeName || ''; }
+    if (document.activeElement !== $('support-url-admin')) { $('support-url-admin').value = settings.supportUrl || ''; }
     $('pp-live').textContent = pop && pop.id ? 'Live on the app now: ' + (pop.title || '(no title)') : 'No popup is live on the app.';
     renderBanners();
   }
@@ -910,6 +925,20 @@ function start() {
       return false;
     }
   }
+
+  $('sub-settings-save').addEventListener('click', async () => {
+    const price = Number($('sub-price-admin').value);
+    const days = Number($('sub-days-admin').value);
+    const upi = $('sub-upi-admin').value.trim();
+    const payee = $('sub-payee-admin').value.trim();
+    const supportUrl = $('support-url-admin').value.trim();
+    const note = $('sub-settings-note');
+    if (!Number.isFinite(price) || price < 1 || !Number.isInteger(days) || days < 1 || days > 3650 || !/^[A-Za-z0-9._-]{2,64}@[A-Za-z0-9]{2,32}$/.test(upi)) {
+      note.style.color = 'var(--warn)'; note.textContent = 'Amount, duration aur valid UPI ID check karein.'; return;
+    }
+    if (supportUrl && !/^https?:\/\//i.test(supportUrl)) { note.style.color = 'var(--warn)'; note.textContent = 'Support URL https:// ya http:// se shuru hona chahiye.'; return; }
+    await saveSettings({ subscriptionPrice: price, planLengthDays: days, paymentUpiId: upi, payeeName: payee, supportUrl: supportUrl }, note, 'Subscription settings saved.');
+  });
 
   $('wd-toggle').addEventListener('click', async () => {
     const open = settings.withdrawalsOpen !== false;
@@ -933,34 +962,6 @@ function start() {
     $('wd-save').disabled = true;
     await saveSettings({ withdrawalsMessage: $('wd-msg').value.trim() }, $('wd-note'), 'Message saved.');
     $('wd-save').disabled = false;
-  });
-
-  $('app-settings-save').addEventListener('click', async () => {
-    const price = Number($('sub-price').value);
-    const days = Number($('sub-days').value);
-    const upi = $('pay-upi').value.trim();
-    const payee = $('payee-name').value.trim();
-    const wa = $('support-wa').value.trim();
-    const email = $('support-email').value.trim();
-    const supportUrl = $('support-url').value.trim();
-    const announcement = $('app-announcement').value.trim();
-    const note = $('app-settings-note');
-    if (!Number.isInteger(price) || price < 1 || price > 100000) {
-      note.style.color = 'var(--warn)'; note.textContent = 'Subscription price 1 se 100000 ke beech rakhein.'; return;
-    }
-    if (!Number.isInteger(days) || days < 1 || days > 3650) {
-      note.style.color = 'var(--warn)'; note.textContent = 'Plan length 1 se 3650 days ke beech rakhein.'; return;
-    }
-    if (supportUrl && !/^https:\/\//i.test(supportUrl)) {
-      note.style.color = 'var(--warn)'; note.textContent = 'Support link https:// se shuru hona chahiye.'; return;
-    }
-    $('app-settings-save').disabled = true;
-    await saveSettings({
-      subscriptionPrice: price, planLengthDays: days, paymentUpiId: upi,
-      payeeName: payee, supportWhatsApp: wa, supportEmail: email,
-      supportUrl, announcement
-    }, note, 'App settings saved successfully.');
-    $('app-settings-save').disabled = false;
   });
 
   $('pp-form').addEventListener('submit', async (e) => {
